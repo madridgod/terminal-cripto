@@ -50,7 +50,7 @@ const T1=()=>p.textContent('#results [aria-selected=true]'),find=async q=>{await
 await find('apple');ok('acción por nombre, en los dos mercados',await T1()==='AAPL · AppleAcción · Binance'||/^AAPL · Apple.*Binance/.test(await T1()));ok('ofrece Kraken y descarta SPV',(await p.locator('#results [role=option]',{hasText:'Kraken'}).count())===1&&!/SPV/.test(await p.textContent('#results')));
 await find('s&p 500');ok('índice por nombre',/^SPY/.test(await T1()));await find('sp500');ok('índice por alias',/^SPY/.test(await T1()));
 await find('arb');ok('ARB sigue siendo cripto',/^ARB \/ USDT/.test(await T1()));
-await find('');await p.click('#results .chips >> text="ETF e índices"');await p.waitForTimeout(80);ok('categoría sin escribir',await ev("found.length===3&&found.every(x=>x.kind==='etf')"));await p.click('#results .chips >> text="Todo"');
+await find('');await p.click('#results .chips >> text=/ETF e índices/');await p.waitForTimeout(80);ok('muestra cuántos hay',/Acciones \(2\)/.test(await p.textContent('#results .chips'))&&/ETF e índices \(2\)/.test(await p.textContent('#results .chips')));ok('categoría sin escribir',await ev("found.length===3&&found.every(x=>x.kind==='etf')"));await p.click('#results .chips >> text="Todo"');
 await find('dax');ok('marca los poco activos',/Poco activo · Kraken/.test(await p.textContent('#results')));await p.keyboard.press('Enter');await p.waitForTimeout(400);ok('avisa si no hay velas',/apenas se negocia/.test(await p.textContent('#msg')));
 await find('apple');await p.locator('#results [role=option]',{hasText:'Kraken'}).click();await p.waitForTimeout(500);
 ok('gráfico de Kraken',await ev("st.symbol==='K:AAPLx'&&bars.length>600&&bars.length<720&&digits===2&&noMore")&&(await p.textContent('#status'))==='En vivo');

@@ -27,7 +27,7 @@ main{position:relative;min-width:0;min-height:0}
 #legend b{font-size:16px;margin-right:8px}
 #legend span,#legend b{display:inline-block;white-space:nowrap}#legend span{margin-right:10px}
 #form{position:relative;display:flex;gap:3px}
-#results{position:absolute;z-index:20;top:calc(100% + 6px);left:0;width:min(400px,calc(100vw - 24px));max-height:min(380px,60vh);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0009}
+#results{position:absolute;z-index:20;top:calc(100% + 6px);left:0;width:min(400px,calc(100vw - 24px));max-height:min(620px,70vh);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:6px;box-shadow:0 10px 30px #0009}
 #results[hidden],#note[hidden]{display:none}
 #results .chips{position:sticky;top:0;display:flex;flex-wrap:wrap;gap:3px;padding:6px;background:var(--panel);border-bottom:1px solid var(--line)}#results .chips button{padding:4px 8px;font-size:13px}
 #results [role=option] span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#results small{flex:none;margin-left:10px}
@@ -294,7 +294,7 @@ async function loadTickers(){const own=st.watch.filter(s=>!isK(s));if(!own.lengt
    Los errores 400 de Binance llegan sin CORS y el navegador los oculta: se busca en la lista completa. */
 const NAMES={BTC:'Bitcoin',ETH:'Ethereum Ether',SOL:'Solana',BNB:'Binance Coin',XRP:'Ripple',ADA:'Cardano',DOGE:'Dogecoin',AVAX:'Avalanche',DOT:'Polkadot',LINK:'Chainlink',LTC:'Litecoin',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',TRX:'Tron',XLM:'Stellar',UNI:'Uniswap',ATOM:'Cosmos',NEAR:'Near',ETC:'Ethereum Classic',FIL:'Filecoin',APT:'Aptos',ARB:'Arbitrum',OP:'Optimism',HBAR:'Hedera',ICP:'Internet Computer',ALGO:'Algorand',VET:'VeChain',AAVE:'Aave',POL:'Polygon Matic',SUI:'Sui',TON:'Toncoin',PAXG:'Pax Gold Oro',RENDER:'Render',INJ:'Injective',FET:'Fetch',GRT:'The Graph',XTZ:'Tezos',SAND:'Sandbox',MANA:'Decentraland'};
 const QUOTES=['USDT','USDC','EUR','USD','BTC'];
-let all=null,found=[],active_=0,seek=0,cat='all',moved=false;
+let all=null,found=[],active_=0,seek=0,cat='all',moved=false,counts={};
 const POPULAR=['BTC','ETH','SPY','QQQ','NVDA','AAPL','TSLA','SOL','MSFT','AMZN','GOOGL','META','GLD','IWM','SLV','EWJ','EWZ','XRP','BNB'];
 const plain=s=>s.normalize('NFD').toUpperCase().replace(/[^A-Z0-9. ]/g,'');
 function entry(s,b,q){const a=asset(s);return a?{s,b:a.t,q,n:plain(a.name+' '+a.alias),name:a.name,kind:a.kind,src:a.src}:{s,b,q,n:plain(NAMES[b]||''),name:(NAMES[b]||'').split(' ')[0],kind:'crypto',src:'Binance'}}
@@ -307,18 +307,19 @@ function rank(x,q){const n=x.n;if(x.kind!=='crypto'&&x.s.replace(/^K:/,'').toUpp
 const cleanQ=()=>plain($('search').value).trim();
 const showResults=on=>{$('results').hidden=!on;$('search').setAttribute('aria-expanded',on)};
 function chips(){const d=document.createElement('div');d.className='chips';
-  for(const k in CATS){const b=document.createElement('button');b.type='button';b.textContent=CATS[k];b.setAttribute('aria-pressed',k===cat);
+  for(const k in CATS){const b=document.createElement('button');b.type='button';b.textContent=CATS[k]+(counts[k]?' ('+counts[k]+')':'');b.setAttribute('aria-pressed',k===cat);
     b.onpointerdown=e=>e.preventDefault();b.onclick=()=>{cat=k;search()};d.append(b)}return d}
 function note(t){const p=document.createElement('p');p.textContent=t;$('results').replaceChildren(chips(),p);showResults(true)}
 async function search(){
   const my=++seek,raw=cleanQ();found=[];moved=false;
   let list;try{if(!all)note('Buscando…');list=await symbols()}catch(e){if(my===seek)note(explain(e));return}
   if(my!==seek)return;const q=raw.replace(/ /g,''),qi=x=>{const i=QUOTES.indexOf(x.q);return i<0?9:i};
+  for(const k of ['crypto','stock','etf'])counts[k]=new Set(list.filter(x=>x.kind===k&&(k!=='crypto'||x.q==='USDT')).map(x=>x.b)).size;
   list=list.filter(x=>cat==='all'||x.kind===cat);
   const pop=x=>{const i=POPULAR.indexOf(x.b);return i<0?99:i},src=x=>x.src==='Binance'?0:quiet.has(x.s)?2:1;
   found=raw?list.map(x=>({x,r:Math.min(rank(x,q),rank(x,raw))})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||(src(a.x)>1)-(src(b.x)>1)||pop(a.x)-pop(b.x)||src(a.x)-src(b.x)||qi(a.x)-qi(b.x)||a.x.b.length-b.x.b.length||a.x.s.localeCompare(b.x.s)).map(o=>o.x)
     :list.filter(x=>cat==='all'?pop(x)<99&&(x.q==='USDT'||x.kind!=='crypto'):x.kind!=='crypto'||x.q==='USDT').sort((a,b)=>pop(a)-pop(b)||(src(a)>1)-(src(b)>1)||a.b.localeCompare(b.b)||src(a)-src(b));
-  found=found.slice(0,raw?40:80);
+  if(raw)found=found.slice(0,60);  // Sin texto se muestra la categoría entera.
   if(!found.length){note('Sin resultados para «'+raw+'»'+(cat==='all'?'':' en '+CATS[cat])+'. Hay cripto, acciones y ETF que cotizan en Binance o Kraken. No están el IBEX, las acciones españolas ni el forex.');return}
   $('results').replaceChildren(chips(),...found.map((x,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('small');
     d.setAttribute('role','option');d.id='r'+i;a.textContent=x.kind==='crypto'?x.b+' / '+x.q:x.b+(x.name?' · '+x.name:'');

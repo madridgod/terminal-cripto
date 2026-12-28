@@ -47,6 +47,15 @@ main{position:relative;min-width:0;min-height:0}
 :is(#copy,#imp)::backdrop{background:#0009}:is(#copy,#imp) h2{margin:0 0 8px;font-size:18px}:is(#copy,#imp) p{margin:0 0 12px;color:var(--mute)}#copy #copyMsg{color:var(--text)}
 :is(#copy,#imp) button{border-color:var(--line);color:var(--text);padding:8px 12px}:is(#copy,#imp) .row,#copyLoad{display:flex;flex-wrap:wrap;gap:8px}#copyLoad{margin-bottom:12px}#copyLoad p{margin:0}
 #copyLoad[hidden],#copyFile[hidden]{display:none}#copyReplace{color:var(--down)!important}#copyClose,#impClose{margin-left:auto}
+#inds button{white-space:nowrap}#indOpen{color:var(--text);border-color:var(--line)}
+#indi{width:min(400px,calc(100vw - 24px));max-height:calc(100dvh - 90px);margin:70px 16px auto auto;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:0;overflow:auto}
+#indi::backdrop{background:#0004}#indi .top{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel);border-bottom:1px solid var(--line)}#indi h2{margin:0;font-size:18px}
+#indAdd{display:flex;flex-wrap:wrap;gap:6px;padding:12px 16px 4px}#indAdd button,#indClose{border-color:var(--line);color:var(--text)}#indAdd button:disabled{opacity:.4}
+#indMsg{margin:0;padding:4px 16px 8px;color:var(--mute)}#indList fieldset{margin:0;padding:12px 16px;border:0;border-top:1px solid var(--line);min-width:0}
+#indList .head{display:flex;align-items:center;gap:8px;margin-bottom:8px}#indList .head label{display:flex;align-items:center;gap:8px;font-weight:600;min-width:0}#indList .head button{margin-left:auto}#indList [type=checkbox]{width:18px;height:18px;flex:none;accent-color:var(--accent)}
+#indList .opts{display:flex;flex-wrap:wrap;gap:8px 12px}#indList .opts label{display:grid;gap:3px;color:var(--mute);font-size:13px}
+#indList :is(input[type=number],select){width:84px;height:36px;padding:5px 8px;font:16px system-ui,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:5px}#indList .opts select{width:124px}#indList [aria-invalid=true]{border-color:var(--down)}
+#indList input[type=color]{width:44px;height:36px;padding:3px;cursor:pointer}#indList .off{opacity:.6}
 #style{position:absolute;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 8px);background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
 #style[hidden],#style [hidden]{display:none}
 #style button{display:grid;place-items:center;width:30px;height:32px;padding:0;color:var(--text)}
@@ -69,6 +78,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
 .pick small{color:var(--mute)}.pick .p,.pick .c{text-align:right}
 .del{border-radius:0;padding:0 10px}
 .up{color:var(--up)!important}.down{color:var(--down)!important}
+@media(min-width:761px) and (max-width:1500px){header{column-gap:6px}#search{width:170px}header>button,#inds button{padding:5px 7px}}
 @media(max-width:760px){
  body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
  aside{grid-row:2;border:0;border-bottom:1px solid var(--line)}
@@ -76,6 +86,8 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
  #list li.on{box-shadow:inset 0 -3px var(--accent)}
  #tools button{padding:6px 5px}
  .pick{gap:0 12px}main{grid-row:3}
+ #inds{flex:1 1 100%;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#inds button{flex:none}
+ #indi{width:100%;max-width:none;max-height:62dvh;margin:auto 0 0;border-radius:12px 12px 0 0;border-width:1px 0 0}
 }
 </style>
 </head>
@@ -91,6 +103,8 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
 <main><div id="chart"></div><div id="legend"></div><input id="note" maxlength="200" placeholder="Escribe y pulsa Intro" aria-label="Texto del dibujo" hidden>
 <div id="tools" role="toolbar" aria-label="Herramientas de dibujo"><span id="grip" title="Mover barra"></span><button id="trash" title="Borrar dibujo (Supr)" aria-label="Borrar dibujo" disabled></button></div>
 <div id="style" role="toolbar" aria-label="Estilo del dibujo" hidden><label id="customBox" title="Otro color"><input type="color" id="custom" aria-label="Otro color"></label></div><div id="tv" hidden><div id="tvFrame"></div><p>Tus dibujos e indicadores no funcionan en este gráfico. <a id="tvLink" target="_blank" rel="noopener nofollow"></a></p></div><div id="msg" hidden><p></p><button id="retry">Reintentar</button></div></main>
+<dialog id="indi" aria-labelledby="indTitle"><div class="top"><h2 id="indTitle">Indicadores</h2><button id="indClose">Cerrar</button></div>
+<div id="indAdd" role="group" aria-label="Añadir indicador"></div><p id="indMsg" role="status"></p><div id="indList"></div></dialog>
 <dialog id="imp" aria-labelledby="impTitle"><h2 id="impTitle">Importar lista</h2>
 <p>Pega tus símbolos o carga el archivo .txt que exporta TradingView. También vale una lista sencilla: AAPL, BTC, SPY…</p>
 <textarea id="impText" rows="4" aria-label="Símbolos" placeholder="NASDAQ:AAPL, BINANCE:BTCUSDT, SP:SPX" spellcheck="false" autocapitalize="off"></textarea>
@@ -116,49 +130,13 @@ const UP=css('--up'),DOWN=css('--down');
 
 /*MERCADOS*/
 /*TRADINGVIEW*/
-/* ---------- Indicadores: reciben números y devuelven null donde aún no hay valor ---------- */
-function sma(v,n){let s=0;return v.map((x,i)=>{s+=x;if(i>=n)s-=v[i-n];return i>=n-1?s/n:null})}
-function ema(v,n){
-  const out=Array(v.length).fill(null),k=2/(n+1);let start=v.findIndex(x=>x!==null),e=0;
-  if(start<0||v.length<start+n)return out;
-  for(let i=start;i<start+n;i++)e+=v[i]/n;
-  out[start+n-1]=e;
-  for(let i=start+n;i<v.length;i++)out[i]=e=v[i]*k+e*(1-k);
-  return out}
-function bollinger(v,n=20,m=2){
-  const mid=sma(v,n),up=[],lo=[];
-  mid.forEach((a,i)=>{if(a===null){up.push(null);lo.push(null);return}
-    let s=0;for(let j=i-n+1;j<=i;j++)s+=(v[j]-a)**2;
-    const d=m*Math.sqrt(s/n);up.push(a+d);lo.push(a-d)});
-  return{mid,up,lo}}
-function rsi(v,n=14){
-  const out=Array(v.length).fill(null);if(v.length<=n)return out;let g=0,l=0;
-  const val=()=>l===0?(g===0?50:100):100-100/(1+g/l);
-  for(let i=1;i<v.length;i++){const d=v[i]-v[i-1],a=Math.max(d,0),b=Math.max(-d,0);
-    if(i<=n){g+=a/n;l+=b/n}else{g=(g*(n-1)+a)/n;l=(l*(n-1)+b)/n}
-    if(i>=n)out[i]=val()}
-  return out}
-function macd(v){
-  const a=ema(v,12),b=ema(v,26),line=a.map((x,i)=>x===null||b[i]===null?null:x-b[i]),signal=ema(line,9);
-  return{line,signal,hist:line.map((x,i)=>signal[i]===null?null:x-signal[i])}}
-
-const line=(key,label,color,extra={})=>({key,label,color,type:L.LineSeries,opt:{color,lineWidth:1.5,priceLineVisible:false,lastValueVisible:false,crosshairMarkerVisible:false,...extra}});
-const osc={priceFormat:{type:'price',precision:2,minMove:.01},lastValueVisible:true};
-const INDS={
-  ema20:{name:'EMA 20',lines:[line('v','EMA 20','#e8b04a')],calc:c=>({v:ema(c,20)})},
-  ema50:{name:'EMA 50',lines:[line('v','EMA 50','#5aa9e6')],calc:c=>({v:ema(c,50)})},
-  sma200:{name:'SMA 200',lines:[line('v','SMA 200','#c58be0')],calc:c=>({v:sma(c,200)})},
-  bb:{name:'Bollinger',lines:[line('up','BB sup','#8fa3b5'),line('mid','BB med','#8fa3b5',{lineStyle:2}),line('lo','BB inf','#8fa3b5')],calc:c=>bollinger(c)},
-  rsi:{name:'RSI',pane:true,levels:[30,70],lines:[line('v','RSI 14','#c58be0',osc)],calc:c=>({v:rsi(c)})},
-  macd:{name:'MACD',pane:true,native:true,lines:[{key:'hist',label:'Hist',type:L.HistogramSeries,opt:{priceLineVisible:false,lastValueVisible:false}},line('line','MACD','#5aa9e6'),line('signal','Señal','#e8b04a')],calc:c=>macd(c)}
-};
-
+/*INDICADORES*/
 /* ---------- Estado guardado ---------- */
 const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^(K:[A-Za-z0-9.]{1,15}x|T:([A-Z0-9_]{1,20}:)?[A-Z0-9.!_&\/-]{1,30}|[A-Z0-9]{4,24})$/.test(s);
-let st={symbol:'BTCUSDT',tf:'1h',inds:['ema20','ema50','rsi'],watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','SPYBUSDT','QQQBUSDT','NVDABUSDT','AAPLBUSDT']};
+let st={symbol:'BTCUSDT',tf:'1h',studies:oldStudies(['ema20','ema50','rsi']),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','SPYBUSDT','QQQBUSDT','NVDABUSDT','AAPLBUSDT']};
 function cleanState(s){const o={...st};if(!s||typeof s!=='object')return o;
   if(okSym(s.symbol))o.symbol=s.symbol;if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;
-  if(Array.isArray(s.inds))o.inds=s.inds.filter(i=>Object.hasOwn(INDS,i));
+  o.studies=Array.isArray(s.studies)?s.studies.map(cleanStudy).filter(Boolean).slice(0,MAXIND):Array.isArray(s.inds)?oldStudies(s.inds):st.studies;
   if(Array.isArray(s.watch))o.watch=[...new Set(s.watch.filter(okSym))];return o}
 try{st=cleanState(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
@@ -186,17 +164,20 @@ function point(l,vals,i){const v=vals[l.key][i],time=bars[i].time;if(v===null)re
 function buildInds(){
   active.forEach(a=>a.series.forEach(s=>chart.removeSeries(s)));
   let pane=1;const pf={type:'price',precision:digits,minMove:10**-digits};
-  active=Object.keys(INDS).filter(id=>st.inds.includes(id)).map(id=>{const d=INDS[id],p=d.pane?pane++:0;
-    const series=d.lines.map(l=>chart.addSeries(l.type,{priceFormat:pf,...l.opt},p));
-    (d.levels||[]).forEach(price=>series[0].createPriceLine({price,color:'#55616e',lineWidth:1,lineStyle:2,axisLabelVisible:false}));
-    return{d,series,vals:null}});
+  active=st.studies.filter(s=>s.on).map(s=>{const d=TYPES[s.type],p=d.pane?pane++:0;
+    const series=d.lines(s).map(l=>chart.addSeries(l.type,{priceFormat:pf,...l.opt},p));
+    const levels=(d.levels?.(s)||[]).map(price=>series[0].createPriceLine({price,color:'#55616e',lineWidth:1,lineStyle:2,axisLabelVisible:false}));
+    return{s,d,lines:d.lines(s),series,levels,vals:null}});
   chart.panes().forEach((p,i)=>p.setStretchFactor(i?1:3.5));
   drawInds()}
-function calcAll(){const c=bars.map(b=>b.close);active.forEach(a=>a.vals=a.d.calc(c))}
-function drawInds(){calcAll();active.forEach(a=>a.d.lines.forEach((l,j)=>a.series[j].setData(bars.map((_,i)=>point(l,a.vals,i)))));legend()}
+function calcAll(){const c=bars.map(b=>b.close);active.forEach(a=>a.vals=a.d.calc(c,a.s.p))}
+// Aplica un cambio de ajustes sin rehacer los paneles, para no perder su tamaño.
+function restyle(s){const a=active.find(x=>x.s===s);if(!a)return;a.lines=a.d.lines(s);
+  a.lines.forEach((l,j)=>a.series[j].applyOptions(l.opt));(a.d.levels?.(s)||[]).forEach((price,j)=>a.levels[j].applyOptions({price}));drawInds()}
+function drawInds(){calcAll();active.forEach(a=>a.lines.forEach((l,j)=>a.series[j].setData(bars.map((_,i)=>point(l,a.vals,i)))));legend()}
 function drawAll(){candles.setData(bars);volume.setData(bars.map(volPt));drawInds()}
 function drawLast(){const i=bars.length-1;candles.update(bars[i]);volume.update(volPt(bars[i]));calcAll();
-  active.forEach(a=>a.d.lines.forEach((l,j)=>a.series[j].update(point(l,a.vals,i))));legend()}
+  active.forEach(a=>a.lines.forEach((l,j)=>a.series[j].update(point(l,a.vals,i))));legend()}
 
 const num=(v,d=digits)=>v.toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});
 function legend(){
@@ -210,7 +191,7 @@ function legend(){
   add((ch>=0?'+':'')+num(ch,2)+' %',ch>=0?UP:DOWN);
   add('Vol '+b.volume.toLocaleString('es',{notation:'compact',maximumFractionDigits:2}));
   el.append(document.createElement('br'));
-  active.forEach(a=>a.d.lines.forEach(l=>{const v=a.vals?.[l.key][i];if(v!=null)add(l.label+' '+num(v,a.d.levels?2:digits),l.color||(v>=0?UP:DOWN))}))}
+  active.forEach(a=>a.lines.forEach((l,j)=>{const v=a.vals?.[l.key][i];if(v!=null)add(l.label+' '+num(v,a.d.levels?2:digits),l.color||(v>=0?UP:DOWN));else if(!j)add(l.label+' –',l.color||'var(--mute)')}))}
 chart.subscribeCrosshairMove(p=>{hover=p.time??null;legend()});
 
 /* ---------- Datos ---------- */
@@ -362,8 +343,7 @@ function toggles(box,items,isOn,click){for(const [id,name] of items){const b=doc
   b.onclick=()=>{click(id);sync()};$(box).append(b);b._on=()=>isOn(id)}
   const sync=()=>[...$(box).children].forEach(b=>b.setAttribute('aria-pressed',b._on()));sync()}
 toggles('tfs',Object.entries(TFS),id=>st.tf===id,id=>{if(st.tf!==id){st.tf=id;load()}});
-toggles('inds',Object.entries(INDS).map(([k,d])=>[k,d.name]),id=>st.inds.includes(id),id=>{
-  st.inds=st.inds.includes(id)?st.inds.filter(x=>x!==id):[...st.inds,id];save();buildInds()});
+paintChips();
 $('retry').onclick=()=>{load();loadTickers()};
 /*DIBUJOS*/
 /*COPIA*/

@@ -1,6 +1,8 @@
-# crear-trading-view-propio
+# terminal-cripto
 
 Terminal de gráficos de cripto con datos públicos de Binance en directo. No necesita cuentas ni claves.
+
+Pruébalo: https://madridgod.github.io/terminal-cripto/
 
 ![Captura](captura.png)
 

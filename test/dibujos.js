@@ -31,7 +31,7 @@ const h=await ev('xy(draws[0].pts[1])');await dragM([h.x,h.y],[430,150]);c=await
 await p.keyboard.press('Control+z');c=await ev('xy(draws[0].pts[1])');ok('deshacer',near(c.y,h.y,2));
 await dragM([1000,60],[900,60]);ok('el gráfico se sigue desplazando',r0!==await ev('JSON.stringify(chart.timeScale().getVisibleLogicalRange())'));
 // Persistencia
-const saved=await ev('JSON.stringify(draws)');await p.click('#tfs >> text="4h"');await p.waitForTimeout(500);ok('se mantiene al cambiar temporalidad',saved===await ev('JSON.stringify(draws)')&&await ev('draws.every(d=>geom(d))'));
+const saved=await ev('JSON.stringify(draws)');await p.click('#tfs >> text="1D"');await p.waitForTimeout(500);ok('se mantiene al cambiar temporalidad',saved===await ev('JSON.stringify(draws)')&&await ev('draws.every(d=>geom(d))'));
 await p.click('text="ETHUSDT"');await p.waitForTimeout(400);ok('separados por símbolo',await ev('draws.length===0'));
 await p.click('text="BTCUSDT"');await p.waitForTimeout(400);await p.reload();await p.waitForTimeout(600);ok('se guardan al recargar',saved===await ev('JSON.stringify(draws)'));
 const v=await ev("xy(draws.find(d=>d.type==='vline').pts[0])");await click(v.x,60);ok('selecciona vertical',await ev("sel?.type==='vline'"));await p.click('#trash');ok('borrar',await ev("draws.length===7&&!draws.some(d=>d.type==='vline')"));

@@ -123,7 +123,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
 <script>
 'use strict';
 const REST='https://data-api.binance.vision/api/v3', WS='wss://data-stream.binance.vision/stream?streams=';
-const TFS={'1m':'1m','5m':'5m','15m':'15m','1h':'1h','4h':'4h','1d':'1D','1w':'1S'};
+const TFS={'1h':'1h','1d':'1D'};
 const $=id=>document.getElementById(id), L=LightweightCharts;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const UP=css('--up'),DOWN=css('--down');
@@ -133,9 +133,10 @@ const UP=css('--up'),DOWN=css('--down');
 /*INDICADORES*/
 /* ---------- Estado guardado ---------- */
 const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^(K:[A-Za-z0-9.]{1,15}x|T:([A-Z0-9_]{1,20}:)?[A-Z0-9.!_&\/-]{1,30}|[A-Z0-9]{4,24})$/.test(s);
-let st={symbol:'BTCUSDT',tf:'1h',studies:oldStudies(['ema20','ema50','rsi']),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','SPYBUSDT','QQQBUSDT','NVDABUSDT','AAPLBUSDT']};
+// zoom: píxeles que ocupa cada vela.
+let st={symbol:'BTCUSDT',tf:'1h',zoom:3,studies:oldStudies(['ema20','ema50','rsi']),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','SPYBUSDT','QQQBUSDT','NVDABUSDT','AAPLBUSDT']};
 function cleanState(s){const o={...st};if(!s||typeof s!=='object')return o;
-  if(okSym(s.symbol))o.symbol=s.symbol;if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;
+  if(okSym(s.symbol))o.symbol=s.symbol;if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;if(Number.isFinite(s.zoom)&&s.zoom>=.5&&s.zoom<=200)o.zoom=s.zoom;
   o.studies=Array.isArray(s.studies)?s.studies.map(cleanStudy).filter(Boolean).slice(0,MAXIND):Array.isArray(s.inds)?oldStudies(s.inds):st.studies;
   if(Array.isArray(s.watch))o.watch=[...new Set(s.watch.filter(okSym))];return o}
 try{st=cleanState(JSON.parse(localStorage.getItem(KEY)))}catch{}
@@ -149,7 +150,7 @@ const chart=L.createChart($('chart'),{autoSize:true,
   grid:{vertLines:{color:'#1c222a'},horzLines:{color:'#1c222a'}},
   crosshair:{mode:L.CrosshairMode.Normal},rightPriceScale:{borderColor:css('--line')},
   localization:{timeFormatter:t=>fmtDate(t,isDay()?{dateStyle:'medium'}:{dateStyle:'medium',timeStyle:'short'})},
-  timeScale:{borderColor:css('--line'),timeVisible:true,rightOffset:6,
+  timeScale:{borderColor:css('--line'),timeVisible:true,rightOffset:6,barSpacing:st.zoom,
     tickMarkFormatter:(t,k)=>fmtDate(t,k===0?{year:'numeric'}:k===1?{month:'short'}:k===2?{day:'numeric',month:'short'}:{hour:'2-digit',minute:'2-digit'})}});
 const candles=chart.addSeries(L.CandlestickSeries,{upColor:UP,downColor:DOWN,wickUpColor:UP,wickDownColor:DOWN,borderVisible:false});
 const volume=chart.addSeries(L.HistogramSeries,{priceScaleId:'vol',priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false});
@@ -221,18 +222,23 @@ async function load(){
     const [h,dg]=await Promise.all([getBars(),decimals()]);
     if(my!==token)return;if(!h.bars.length)throw new ApiError(isK(st.symbol)?'Kraken no tiene velas de '+label(st.symbol)+' en esta temporalidad porque apenas se negocia. Prueba con 1D o con otro símbolo.':'Todavía no hay datos de este símbolo.');digits=dg;
     candles.applyOptions({priceFormat:{type:'price',precision:digits,minMove:10**-digits}});
-    bars=h.bars;noMore=!h.more;buildInds();drawAll();
+    chart.timeScale().applyOptions({barSpacing:st.zoom});bars=h.bars;noMore=!h.more;buildInds();drawAll();
     candles.priceScale().applyOptions({autoScale:true});
-    chart.timeScale().setVisibleLogicalRange({from:bars.length-Math.min(150,$('chart').clientWidth/7),to:bars.length+6});
+    chart.timeScale().scrollToPosition(6,false);
     connect()
   }catch(e){if(my===token){message(explain(e));status('Sin datos','err')}}}
 
 async function loadOlder(){
-  if(loadingOld||noMore||!bars.length)return;loadingOld=true;const my=token;
+  if(loadingOld||noMore||!bars.length)return;loadingOld=true;const my=token;let ok=false;
   try{const h=await getBars(bars[0].time*1000-1);if(my!==token)return;
-    noMore=!h.more;if(h.bars.length){bars=h.bars.concat(bars);drawAll()}
-  }catch{}finally{if(my===token)setTimeout(()=>{if(my===token)loadingOld=false},500)}}
-chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<40)loadOlder()});
+    noMore=!h.more;if(h.bars.length){bars=h.bars.concat(bars);drawAll()}ok=true;
+  }catch{}finally{if(my===token)setTimeout(()=>{if(my!==token)return;loadingOld=false;if(ok)fillLeft(chart.timeScale().getVisibleLogicalRange())},500)}}
+const fillLeft=r=>{if(r&&r.from<40)loadOlder()};
+let zoomTimer=0;
+chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{fillLeft(r);if(!r||!bars.length)return;
+  const z=chart.timeScale().options().barSpacing;if(Math.abs(z-st.zoom)<.001)return;
+  st.zoom=z;clearTimeout(zoomTimer);zoomTimer=setTimeout(()=>{zoomTimer=0;save()},300)});
+addEventListener('pagehide',()=>{if(zoomTimer)save()});
 
 // Tras un corte, recupera las velas que falten.
 async function resync(){const my=token;try{const k=(await getBars()).bars;if(my!==token||!k.length)return;

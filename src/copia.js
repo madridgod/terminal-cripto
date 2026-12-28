@@ -16,6 +16,7 @@ function mergeCopy(c){
   return{state:{...st,watch:[...new Set([...st.watch,...c.state.watch])]},draws:all,styles}}
 const sortKeys=d=>[d.type,d.pts.map(q=>[q.t,q.p]),d.text||'',d.color,d.w,d.dash];
 function applyCopy(c){
+  clearTimeout(zoomTimer);zoomTimer=0; // Un zoom pendiente de guardar pisaría la copia al recargar.
   const next=[[KEY,c.state],[DKEY,c.draws],[SKEY,c.styles]],old=[];
   try{for(const [k,v] of next){old.push([k,localStorage.getItem(k)]);localStorage.setItem(k,JSON.stringify(v))}}
   catch{for(const [k,v] of old)try{v===null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch{}

@@ -36,13 +36,19 @@ await p.click('text="RSI"');await p.click('text="MACD"');ok('panel único',await
 await p.click('text="RSI"');
 await ev('chart.timeScale().setVisibleLogicalRange({from:5,to:120})');await p.waitForTimeout(900);
 ok('historial antiguo x'+older,older>=1&&await ev('bars.length>1900&&bars.every((b,i)=>!i||b.time>bars[i-1].time)'));
-for(const t of ['1m','1D','1S']){await p.click(`#tfs >> text="${t}"`);await p.waitForTimeout(500);ok('tf '+t,(await p.textContent('#status'))=='En vivo')}
+ok('solo 1h y 1D',(await p.textContent('#tfs'))==='1h1D');for(const t of ['1D']){await p.click(`#tfs >> text="${t}"`);await p.waitForTimeout(500);ok('tf '+t,(await p.textContent('#status'))=='En vivo')}
 await p.fill('#search','link');await p.click('text="Añadir"');await p.waitForTimeout(600);ok('añade link→LINKUSDT, primero en la lista',await ev("st.symbol==='LINKUSDT'&&document.querySelector('#list li').dataset.s==='LINKUSDT'"));
 await p.fill('#search','solana');await p.waitForTimeout(100);ok('busca por nombre',(await p.textContent('#results [aria-selected=true] span'))==='SOL / USDT');
 await p.fill('#search','zz zz');await p.waitForTimeout(100);ok('aviso sin resultados',/Sin resultados/.test(await p.textContent('#results')));await p.fill('#search','');
 await p.click('[aria-label="Quitar ADAUSDT"]');await p.waitForTimeout(200);
-await p.reload();await p.waitForTimeout(800);ok('persistencia',await ev("st.symbol==='LINKUSDT'&&st.tf==='1w'&&!st.watch.includes('ADAUSDT')"));
-const o=opens;await socks.at(-1).close();await p.waitForTimeout(1800);ok('reconecta',opens>o&&(await p.textContent('#status'))=='En vivo');
+await p.reload();await p.waitForTimeout(800);ok('persistencia',await ev("st.symbol==='LINKUSDT'&&st.tf==='1d'&&!st.watch.includes('ADAUSDT')"));
+const sp=()=>ev('chart.timeScale().options().barSpacing'),box=await p.locator('#chart').boundingBox();await p.mouse.move(box.x+500,box.y+200);
+const z0=await sp();for(let i=0;i<4;i++){await p.mouse.wheel(0,200);await p.waitForTimeout(40)}await p.waitForTimeout(400);const z=await sp();ok('alejar con la rueda',z<z0*.9);
+await p.reload();await p.waitForTimeout(800);ok('recuerda el zoom y vuelve a la última vela',Math.abs(await sp()-z)<.001&&await ev('chart.timeScale().getVisibleLogicalRange().to>bars.length'));
+await p.click('#tfs >> text="1h"');await p.waitForTimeout(500);ok('el zoom se mantiene al cambiar',Math.abs(await sp()-z)<.001);await p.click('#tfs >> text="1D"');await p.waitForTimeout(400);
+await ev("localStorage.setItem(KEY,JSON.stringify({...st,tf:'4h',zoom:'x'}))");await ev("st=cleanState(JSON.parse(localStorage.getItem(KEY)));0");ok('periodo retirado y zoom dañado no rompen',await ev("Object.hasOwn(TFS,st.tf)&&st.zoom>=.5"));
+await ev("st.zoom=.5;load();0");await p.waitForTimeout(2500);ok('con zoom mínimo rellena todo el ancho',await ev('chart.timeScale().getVisibleLogicalRange().from>=0'));
+await ev("st.zoom=3;load();0");await p.waitForTimeout(500);const o=opens;await socks.at(-1).close();await p.waitForTimeout(1800);ok('reconecta',opens>o&&(await p.textContent('#status'))=='En vivo');
 await p.setViewportSize({width:390,height:800});await p.waitForTimeout(400);ok('sin desborde móvil',await ev('document.documentElement.scrollWidth<=390'));console.log(await ev("document.documentElement.scrollWidth+' '+[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>391&&!e.closest('aside')).slice(0,6).map(e=>e.tagName+e.id+Math.round(e.getBoundingClientRect().right))"));await p.screenshot({path:require('os').tmpdir()+'/m.png'});
 fail=true;await p.click('#tfs >> text="1h"');await p.waitForTimeout(400);ok('error visible',await p.isVisible('#msg'));fail=false;await p.click('#retry');await p.waitForTimeout(600);ok('reintento',await ev('bars.length>=1000')&&!await p.isVisible('#msg'));
 // Acciones y ETF

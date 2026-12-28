@@ -17,6 +17,7 @@ Crea `mi-terminal.html`, un único archivo que se abre en el navegador. No se gu
 ## Dibujar
 
 Elige una herramienta y haz dos clics, o arrastra. Pulsa un dibujo para moverlo o cambiar sus extremos.
+Al elegir una herramienta o un dibujo aparecen el color, el grosor (o tamaño del texto) y el tipo de línea. Cada herramienta recuerda el último estilo.
 `Supr` borra, `Ctrl+Z` deshace, `Esc` cancela y doble clic edita un texto. Se guardan por símbolo en el navegador.
 
 ## Archivos

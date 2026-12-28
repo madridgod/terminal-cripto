@@ -36,6 +36,13 @@ main{position:relative;min-width:0;min-height:0}
 #tools{position:absolute;z-index:5;left:50%;bottom:40px;transform:translateX(-50%);display:flex;align-items:center;background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
 #tools button{padding:6px;line-height:0;color:var(--text)}#tools button[aria-pressed=true]{color:var(--accent)}#tools button:disabled{opacity:.35;cursor:default}
 #grip{width:18px;height:30px;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--mute) 1.3px,transparent 1.6px) center/7px 8px}
+#style{position:absolute;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 8px);background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
+#style[hidden],#style [hidden]{display:none}
+#style button{display:grid;place-items:center;width:30px;height:32px;padding:0;color:var(--text)}
+#style .dot{width:16px;height:16px;border-radius:50%}#style .auto{background:conic-gradient(#ee6a5f,#e8b04a,#35b58a,#5aa9e6,#c58be0,#ee6a5f)}
+#style .w{width:18px;background:currentColor}
+#customBox{display:grid;place-items:center;width:30px;height:32px;margin-right:8px;border:1px solid transparent;border-radius:5px;cursor:pointer}#customBox.on{border-color:var(--accent)}#customBox:focus-within{outline:2px solid var(--accent)}
+#custom{width:20px;height:20px;padding:0;border:1px dashed var(--mute);border-radius:4px;cursor:pointer}#custom::-webkit-color-swatch-wrapper{padding:2px}#custom::-webkit-color-swatch{border:0;border-radius:2px}
 #note{position:absolute;z-index:6;width:190px;font-size:16px}
 #msg{position:absolute;z-index:4;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:var(--bg)}
 #msg[hidden]{display:none}#msg p{margin:0;max-width:46ch}
@@ -66,7 +73,8 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
   <div id="status" role="status">Cargando</div>
 </header>
 <main><div id="chart"></div><div id="legend"></div><input id="note" maxlength="200" placeholder="Escribe y pulsa Intro" aria-label="Texto del dibujo" hidden>
-<div id="tools" role="toolbar" aria-label="Herramientas de dibujo"><span id="grip" title="Mover barra"></span><button id="trash" title="Borrar dibujo (Supr)" aria-label="Borrar dibujo" disabled></button></div><div id="msg" hidden><p></p><button id="retry">Reintentar</button></div></main>
+<div id="tools" role="toolbar" aria-label="Herramientas de dibujo"><span id="grip" title="Mover barra"></span><button id="trash" title="Borrar dibujo (Supr)" aria-label="Borrar dibujo" disabled></button></div>
+<div id="style" role="toolbar" aria-label="Estilo del dibujo" hidden><label id="customBox" title="Otro color"><input type="color" id="custom" aria-label="Otro color"></label></div><div id="msg" hidden><p></p><button id="retry">Reintentar</button></div></main>
 <aside aria-label="Lista de seguimiento"><ul id="list"></ul></aside>
 <script>/*LIB*/</script>
 <script>

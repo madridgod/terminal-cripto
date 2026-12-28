@@ -39,4 +39,23 @@ await pick('trend');await click(100,100);await p.keyboard.press('Escape');ok('Es
 // Punto en el futuro, a la derecha de la última vela
 const f=await ev('chart.timeScale().logicalToCoordinate(bars.length+3)');await pick('vline');await click(f,60);ok('dibuja en el futuro',await ev('draws.at(-1).pts[0].t>bars.at(-1).time'));
 const g=await p.locator('#grip').boundingBox();await p.mouse.move(g.x+8,g.y+15);await p.mouse.down();await p.mouse.move(g.x-192,g.y-85);await p.mouse.up();const g2=await p.locator('#grip').boundingBox();ok('mueve la barra',near(g2.x,g.x-200,2)&&near(g2.y,g.y-100,2));
+// Estilos
+await p.keyboard.press('Escape');ok('estilo oculto sin selección',await p.isHidden('#style'));
+const S=(k,v)=>p.click(`#style [data-k=${k}][data-v='${JSON.stringify(v)}']`),D=t=>ev(`JSON.stringify((({color,w,dash})=>[color,w,dash])(draws.findLast(d=>d.type==='${t}')))`);
+await p.click('#tfs >> text="1h"');await p.waitForTimeout(500);
+await pick('trend');await S('color','#ee6a5f');await S('w',3);await S('dash',1);await dragM([500,60],[640,90]);ok('elige estilo antes de dibujar',await D('trend')==='["#ee6a5f",3,1]');
+ok('dibujo anterior intacto',await ev("draws.find(d=>d.type==='trend').color==='#5aa9e6'"));
+await S('color','#35b58a');ok('cambia el seleccionado',await D('trend')==='["#35b58a",3,1]');
+ok('se pinta con su color',await ev("geom(draws.at(-1)).lines[0].c==='#35b58a'"));
+await p.keyboard.press('Control+z');ok('deshace el color',await D('trend')==='["#ee6a5f",3,1]');
+await pick('trend');await dragM([500,120],[640,150]);ok('recuerda el último estilo',await D('trend')==='["#35b58a",3,1]');
+await p.evaluate(()=>{const c=document.querySelector('#custom');for(const v of ['#111111','#222222','#abcdef']){c.value=v;c.dispatchEvent(new Event('input'))}c.dispatchEvent(new Event('change'))});
+ok('color libre',await D('trend')==='["#abcdef",3,1]');await p.keyboard.press('Control+z');ok('color libre se deshace de una vez',await D('trend')==='["#35b58a",3,1]');
+await pick('fib');ok('automático solo donde toca',await p.isVisible("#style [data-v=null]"));await S('color','#e8b04a');await dragM([700,60],[760,90]);ok('fib de un color',await ev("geom(draws.at(-1)).lines.every(l=>l.c==='#e8b04a')"));
+await S('color',null);ok('fib vuelve a varios',await ev("new Set(geom(draws.at(-1)).lines.map(l=>l.c)).size>4"));
+await pick('text');ok('texto sin tipo de línea',await p.isHidden("#style [data-k=dash]"));await S('w',4);await click(420,200);await p.keyboard.type('Grande');await p.keyboard.press('Enter');ok('tamaño de texto',await ev("(()=>{const g=geom(draws.at(-1));return g.box[3]-g.box[1]>40})()"));
+await p.screenshot({path:require('os').tmpdir()+'/estilos.png'});
+const s1=await ev('JSON.stringify(draws)');await p.reload();await p.waitForTimeout(600);ok('estilos guardados',s1===await ev('JSON.stringify(draws)')&&await ev("styles.text.w===4"));
+await p.evaluate(()=>localStorage.setItem('mi-terminal-dibujos-v1',JSON.stringify({BTCUSDT:[{type:'trend',pts:[{t:1.7e9,p:1},{t:1.8e9,p:2}]},{type:'rect',color:'url(x)',w:99,pts:[{t:1.7e9,p:1},{t:1.8e9,p:2}]}]})));await p.reload();await p.waitForTimeout(600);
+ok('lee dibujos antiguos y descarta estilos inválidos',await ev("draws.length===2&&draws.every(d=>d.color==='#5aa9e6'&&d.w===1&&d.dash===0)"));
 console.log('errores:',errs);if(errs.length)process.exitCode=1;await b.close()})()

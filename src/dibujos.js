@@ -170,7 +170,7 @@ addEventListener('pointerup',e=>{if(!drag||!e.isPrimary)return;const d=drag;drag
   const q=pos(e);if(Math.hypot(q.x-d.q.x,q.y-d.q.y)>8)finish()});  // Arrastrar también vale; si no, espera al segundo clic.
 addEventListener('pointercancel',()=>{if(drag){if(drag.mode==='move'&&drag.moved)saveDraws();drag=null;draft=null;freeze(false);redraw()}});
 box.addEventListener('dblclick',e=>{const q=pos(e),f=bars.length&&hit(q.x,q.y,6);if(f&&f.d.type==='text')openText(f.d,false)});
-addEventListener('keydown',e=>{if(e.target.closest?.('input,dialog'))return;
+addEventListener('keydown',e=>{if(e.target.closest?.('input,textarea,dialog'))return;
   if(e.key==='Escape'){sel=null;setTool(null)}
   if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();removeSel()}
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&undo.length){e.preventDefault();draws=JSON.parse(undo.pop());sel=draft=null;saveDraws();sync();redraw()}});

@@ -32,6 +32,7 @@ El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y est
 - `src/lightweight-charts.js`: librería de gráficos de TradingView 5.4.0 (Apache 2.0)
 - `src/mercados.js`: acciones y ETF, y conexión con Kraken
 - `src/dibujos.js`: herramientas de dibujo
+- `src/importar.js`: importar una lista de TradingView
 - `src/copia.js`: copia de seguridad
 - `src/build.js`: une todo en `mi-terminal.html`
 - `test/`: pruebas con datos simulados; necesitan Playwright
@@ -46,6 +47,10 @@ node test/dibujos.js
 
 ```bash
 node test/copia.js
+```
+
+```bash
+node test/importar.js
 ```
 
 ## Pendiente

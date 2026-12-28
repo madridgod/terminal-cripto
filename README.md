@@ -22,6 +22,12 @@ Crea `mi-terminal.html`, un único archivo que se abre en el navegador. No se gu
 EMA, SMA, Bollinger, RSI y MACD. El botón **Indicadores** permite añadir varios del mismo tipo y cambiar periodos, colores y grosor.
 Los botones de al lado los muestran u ocultan.
 
+## Backtest
+
+Prueba un cruce de medias, RSI, Bollinger o MACD con el símbolo y el periodo que estés viendo, y lo compara con comprar y mantener.
+La señal se decide al cierre de una vela y se ejecuta en la apertura de la siguiente, con comisión y deslizamiento. Solo compras, con todo el capital.
+Kraken solo ofrece unas 720 velas por símbolo.
+
 ## Dibujar
 
 Elige una herramienta y haz dos clics, o arrastra. Pulsa un dibujo para moverlo o cambiar sus extremos.
@@ -41,6 +47,7 @@ El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y est
 - `src/indicadores.js`: cálculo y ajustes de los indicadores
 - `src/dibujos.js`: herramientas de dibujo
 - `src/importar.js`: importar una lista de TradingView
+- `src/backtest.js`: prueba de estrategias
 - `src/copia.js`: copia de seguridad
 - `src/build.js`: une todo en `mi-terminal.html`
 - `test/`: pruebas con datos simulados; necesitan Playwright
@@ -65,6 +72,10 @@ node test/importar.js
 node test/indicadores.js
 ```
 
+```bash
+node test/backtest.js
+```
+
 ## Pendiente
 
-Alertas por Telegram y backtesting.
+Alertas por Telegram.

@@ -3,7 +3,7 @@
 const US=new Set('NASDAQ NYSE AMEX ARCA NYSEARCA BATS CBOE OTC IEX US'.split(' '));
 const CRYPTO=new Set('BINANCE BINANCEUS BYBIT COINBASE KRAKEN BITSTAMP OKX KUCOIN CRYPTO BITGET GATEIO GATE MEXC HTX HUOBI GEMINI BITFINEX CRYPTOCOM POLONIEX BINGX PHEMEX'.split(' '));
 // Índices y materias primas que aquí solo se pueden seguir con un ETF.
-const PROXY={SPX:'SPY',SPX500:'SPY',SPX500USD:'SPY',US500:'SPY',SP500:'SPY',ES1:'SPY',NDX:'QQQ',NDQ:'QQQ',NAS100:'QQQ',NAS100USD:'QQQ',US100:'QQQ',USTEC:'QQQ',NQ1:'QQQ',RUT:'IWM',US2000:'IWM',GOLD:'GLD',XAUUSD:'GLD',XAU:'GLD',GC1:'GLD',SILVER:'SLV',XAGUSD:'SLV',XAG:'SLV',SI1:'SLV',DEU40:'DAX',GER40:'DAX',GER30:'DAX',DE40:'DAX',SX5E:'FEZ',EU50:'FEZ',NI225:'EWJ',JP225:'EWJ'};
+const PROXY={SPX:'SPY',SPX500:'SPY',SPX500USD:'SPY',US500:'SPY',SP500:'SPY',ES1:'SPY',NDX:'QQQ',NDQ:'QQQ',NAS100:'QQQ',NAS100USD:'QQQ',US100:'QQQ',USTEC:'QQQ',NQ1:'QQQ',RUT:'IWM',US2000:'IWM',GOLD:'GLD',XAUUSD:'GLD',XAU:'GLD',GC1:'GLD',SILVER:'SLV',XAGUSD:'SLV',XAG:'SLV',SI1:'SLV',DEU40:'DAX',GER40:'DAX',GER30:'DAX',DE40:'DAX',SX5E:'FEZ',EU50:'FEZ',NI225:'EWJ',JP225:'EWJ',MRUT:'IWM',CAC40:'EWQ',FRA40:'EWQ',UKX:'EWU',UK100:'EWU',PALLADIUM:'PALL',XPDUSD:'PALL',PLATINUM:'PPLT',XPTUSD:'PPLT'};
 function matcher(list){
   const ids=new Set(list.map(x=>x.s)),stock=new Map(),base=new Map();
   const cost=x=>x.src==='Binance'?0:quiet.has(x.s)?2:1,q=x=>['USDT','USDC','USD','EUR'].indexOf(x.q);
@@ -52,3 +52,7 @@ $('impAdd').onclick=()=>{const add=chosen();if(!add.length)return;
   const next=[...new Set([...add,...($('impSwap').checked?[]:st.watch)])];
   if(next.length>MAXLIST){impSay(`La lista admite ${MAXLIST} símbolos y quedarían ${next.length}. Desmarca algunos.`);return}
   st.watch=next;imp.close();st.symbol=add[0];load();loadTickers();document.querySelector('aside').scrollTo(0,0)};
+
+// Enlace con la lista incluida: #lista=NASDAQ:AAPL,BINANCE:BTCUSDT. Solo rellena el cuadro; nada se añade sin confirmar.
+if(location.hash.startsWith('#lista=')){let l='';try{l=decodeURIComponent(location.hash.slice(7))}catch{}
+  history.replaceState(null,'',location.pathname+location.search);if(l){$('impOpen').click();$('impText').value=l;preview()}}

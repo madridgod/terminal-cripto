@@ -27,4 +27,6 @@ await p.click('#impOpen');await put(Array.from({length:301},(_,i)=>'ZZ'+i).join(
 subs=[];urls=[];calls=[];await put(Array.from({length:300},(_,i)=>'ZZ'+i).join());await p.click('#impAdd');await p.waitForTimeout(900);
 ok('sustituye con lista larga',await ev("st.watch.length===300&&!st.watch.includes('BTCUSDT')"));ok('no satura la dirección',urls.at(-1).length<200&&subs.at(-1).params.length===300&&calls.every(n=>n<=80)&&calls.reduce((a,b)=>a+b,0)>=300);
 await p.reload();await p.waitForTimeout(500);ok('se guarda',await ev('st.watch.length===300'));ok('sin desborde móvil',await ev('document.documentElement.scrollWidth<=390'));
+const n0=await ev('st.watch.length');await p.goto('about:blank');await p.goto('file://'+path.join(__dirname,'../mi-terminal.html')+'#lista='+encodeURIComponent('NASDAQ:AAPL,BINANCE:BTCUSDT,<b>x'));await p.waitForTimeout(700);
+ok('enlace con lista: rellena y espera confirmación',await ids()==='AAPLBUSDT,BTCUSDT'&&await ev("imp.open&&location.hash===''")&&await ev('st.watch.length')===n0);
 console.log('errores:',errs);if(errs.length)process.exitCode=1;await b.close()})()

@@ -218,7 +218,7 @@ async function get(path){
 const toBar=k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volume:+k[5]});
 const bklines=(end)=>get(`/klines?symbol=${st.symbol}&interval=${st.tf}&limit=1000${end?'&endTime='+end:''}`);
 // Devuelve {bars, more}: more indica si puede haber velas más antiguas.
-async function history(end){
+async function getBars(end){
   if(isK(st.symbol))return{bars:end?[]:await kbars(st.symbol,st.tf),more:false};
   const k=await bklines(end);return{bars:k.map(toBar),more:k.length===1000}}
 async function decimals(){
@@ -232,7 +232,7 @@ function message(t){$('msg').hidden=!t;$('msg').querySelector('p').textContent=t
 async function load(){
   const my=++token;closeWs();bars=[];hover=null;noMore=false;loadingOld=false;message('');status('Cargando');save();renderList();resetDraws();drawAll();
   try{
-    const [h,dg]=await Promise.all([history(),decimals()]);
+    const [h,dg]=await Promise.all([getBars(),decimals()]);
     if(my!==token)return;if(!h.bars.length)throw new ApiError(isK(st.symbol)?'Kraken no tiene velas de '+label(st.symbol)+' en esta temporalidad porque apenas se negocia. Prueba con 1D o con otro símbolo.':'Todavía no hay datos de este símbolo.');digits=dg;
     candles.applyOptions({priceFormat:{type:'price',precision:digits,minMove:10**-digits}});
     bars=h.bars;noMore=!h.more;buildInds();drawAll();
@@ -243,13 +243,13 @@ async function load(){
 
 async function loadOlder(){
   if(loadingOld||noMore||!bars.length)return;loadingOld=true;const my=token;
-  try{const h=await history(bars[0].time*1000-1);if(my!==token)return;
+  try{const h=await getBars(bars[0].time*1000-1);if(my!==token)return;
     noMore=!h.more;if(h.bars.length){bars=h.bars.concat(bars);drawAll()}
   }catch{}finally{if(my===token)setTimeout(()=>{if(my===token)loadingOld=false},500)}}
 chart.timeScale().subscribeVisibleLogicalRangeChange(r=>{if(r&&r.from<40)loadOlder()});
 
 // Tras un corte, recupera las velas que falten.
-async function resync(){const my=token;try{const k=(await history()).bars;if(my!==token||!k.length)return;
+async function resync(){const my=token;try{const k=(await getBars()).bars;if(my!==token||!k.length)return;
   bars=bars.filter(b=>b.time<k[0].time).concat(k);drawAll()}catch{}}
 
 function onBar(b){

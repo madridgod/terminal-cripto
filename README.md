@@ -20,11 +20,16 @@ Elige una herramienta y haz dos clics, o arrastra. Pulsa un dibujo para moverlo 
 Al elegir una herramienta o un dibujo aparecen el color, el grosor (o tamaño del texto) y el tipo de línea. Cada herramienta recuerda el último estilo.
 `Supr` borra, `Ctrl+Z` deshace, `Esc` cancela y doble clic edita un texto. Se guardan por símbolo en el navegador.
 
+## Pasarlo a otro dispositivo
+
+El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y estilos, y lo carga en otro navegador.
+
 ## Archivos
 
 - `src/index.html`: la aplicación
 - `src/lightweight-charts.js`: librería de gráficos de TradingView 5.4.0 (Apache 2.0)
 - `src/dibujos.js`: herramientas de dibujo
+- `src/copia.js`: copia de seguridad
 - `src/build.js`: une todo en `mi-terminal.html`
 - `test/`: pruebas con datos simulados; necesitan Playwright
 
@@ -34,6 +39,10 @@ node test/simulado.js
 
 ```bash
 node test/dibujos.js
+```
+
+```bash
+node test/copia.js
 ```
 
 ## Pendiente

@@ -36,6 +36,10 @@ main{position:relative;min-width:0;min-height:0}
 #tools{position:absolute;z-index:5;left:50%;bottom:40px;transform:translateX(-50%);display:flex;align-items:center;background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
 #tools button{padding:6px;line-height:0;color:var(--text)}#tools button[aria-pressed=true]{color:var(--accent)}#tools button:disabled{opacity:.35;cursor:default}
 #grip{width:18px;height:30px;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--mute) 1.3px,transparent 1.6px) center/7px 8px}
+#copy{width:min(440px,calc(100vw - 24px));background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:18px}
+#copy::backdrop{background:#0009}#copy h2{margin:0 0 8px;font-size:18px}#copy p{margin:0 0 12px;color:var(--mute)}#copy #copyMsg{color:var(--text)}
+#copy button{border-color:var(--line);color:var(--text);padding:8px 12px}#copy .row,#copyLoad{display:flex;flex-wrap:wrap;gap:8px}#copyLoad{margin-bottom:12px}#copyLoad p{margin:0}
+#copyLoad[hidden],#copyFile[hidden]{display:none}#copyReplace{color:var(--down)!important}#copyClose{margin-left:auto}
 #style{position:absolute;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 8px);background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
 #style[hidden],#style [hidden]{display:none}
 #style button{display:grid;place-items:center;width:30px;height:32px;padding:0;color:var(--text)}
@@ -70,11 +74,18 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
   <form id="form"><input id="search" placeholder="Buscar: SOL, bitcoin…" role="combobox" aria-label="Buscar símbolo" aria-expanded="false" aria-controls="results" autocomplete="off" autocapitalize="off" spellcheck="false"><button>Añadir</button><div id="results" role="listbox" aria-label="Resultados" hidden></div></form>
   <div class="group" id="tfs" role="group" aria-label="Temporalidad"></div>
   <div class="group" id="inds" role="group" aria-label="Indicadores"></div>
+  <button id="copyOpen" title="Copia de seguridad">Copia</button>
   <div id="status" role="status">Cargando</div>
 </header>
 <main><div id="chart"></div><div id="legend"></div><input id="note" maxlength="200" placeholder="Escribe y pulsa Intro" aria-label="Texto del dibujo" hidden>
 <div id="tools" role="toolbar" aria-label="Herramientas de dibujo"><span id="grip" title="Mover barra"></span><button id="trash" title="Borrar dibujo (Supr)" aria-label="Borrar dibujo" disabled></button></div>
 <div id="style" role="toolbar" aria-label="Estilo del dibujo" hidden><label id="customBox" title="Otro color"><input type="color" id="custom" aria-label="Otro color"></label></div><div id="msg" hidden><p></p><button id="retry">Reintentar</button></div></main>
+<dialog id="copy" aria-labelledby="copyTitle"><h2 id="copyTitle">Copia de seguridad</h2>
+<p>Guarda en un archivo tu lista, indicadores, dibujos y estilos, para llevarlos a otro navegador o dispositivo.</p>
+<p id="copyMsg" role="status"></p>
+<div id="copyLoad" hidden><button id="copyMerge">Añadir a lo que tengo</button><button id="copyReplace">Sustituir todo</button><p>«Añadir» no borra nada. «Sustituir» borra tu lista y tus dibujos actuales en este navegador, y no se puede deshacer.</p></div>
+<div class="row"><button id="copySave">Descargar copia</button><button id="copyPick">Cargar copia</button><button id="copyClose">Cerrar</button></div>
+<input type="file" id="copyFile" accept=".json,application/json" aria-label="Archivo de copia" hidden></dialog>
 <aside aria-label="Lista de seguimiento"><ul id="list"></ul></aside>
 <script>/*LIB*/</script>
 <script>
@@ -125,10 +136,11 @@ const INDS={
 /* ---------- Estado guardado ---------- */
 const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^[A-Z0-9]{4,24}$/.test(s);
 let st={symbol:'BTCUSDT',tf:'1h',inds:['ema20','ema50','rsi'],watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT']};
-try{const s=JSON.parse(localStorage.getItem(KEY));if(s){
-  if(okSym(s.symbol))st.symbol=s.symbol;if(TFS[s.tf])st.tf=s.tf;
-  if(Array.isArray(s.inds))st.inds=s.inds.filter(i=>Object.hasOwn(INDS,i));
-  if(Array.isArray(s.watch))st.watch=s.watch.filter(okSym)}}catch{}
+function cleanState(s){const o={...st};if(!s||typeof s!=='object')return o;
+  if(okSym(s.symbol))o.symbol=s.symbol;if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;
+  if(Array.isArray(s.inds))o.inds=s.inds.filter(i=>Object.hasOwn(INDS,i));
+  if(Array.isArray(s.watch))o.watch=[...new Set(s.watch.filter(okSym))];return o}
+try{st=cleanState(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 
 /* ---------- Gráfico ---------- */
@@ -291,6 +303,7 @@ toggles('inds',Object.entries(INDS).map(([k,d])=>[k,d.name]),id=>st.inds.include
   st.inds=st.inds.includes(id)?st.inds.filter(x=>x!==id):[...st.inds,id];save();buildInds()});
 $('retry').onclick=()=>{load();loadTickers()};
 /*DIBUJOS*/
+/*COPIA*/
 load();loadTickers();
 </script>
 </body>

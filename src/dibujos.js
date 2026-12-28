@@ -22,8 +22,10 @@ function cleanStyle(k,s){const o=baseStyle(k);if(!s)return o;
   if(/^#[0-9a-f]{6}$/i.test(s.color))o.color=s.color;if([1,2,3,4].includes(s.w))o.w=s.w;if([1,2].includes(s.dash))o.dash=s.dash;return o}
 const styles={};try{const s=JSON.parse(localStorage.getItem(SKEY))||{};for(const k in TOOLS)styles[k]=cleanStyle(k,s[k])}catch{for(const k in TOOLS)styles[k]=baseStyle(k)}
 const okDraw=d=>d&&Object.hasOwn(TOOLS,d.type)&&Array.isArray(d.pts)&&d.pts.length===TOOLS[d.type].n&&d.pts.every(q=>q&&Number.isFinite(q.t)&&Number.isFinite(q.p))&&(d.type!=='text'||typeof d.text==='string');
+function cleanStore(s){const o={};if(s&&typeof s==='object')for(const k in s)if(okSym(k)&&Array.isArray(s[k])){
+    const l=s[k].filter(okDraw).map(d=>({type:d.type,...cleanStyle(d.type,d),pts:d.pts.map(({t,p})=>({t,p})),...(d.type==='text'?{text:d.text.slice(0,200)}:{})}));if(l.length)o[k]=l}return o}
 let store={},draws=[],tool=null,draft=null,sel=null,drag=null,undo=[],redraw=()=>{};
-try{const s=JSON.parse(localStorage.getItem(DKEY));if(s&&typeof s==='object')for(const k in s)if(okSym(k)&&Array.isArray(s[k]))store[k]=s[k].filter(okDraw).map(d=>({...d,...cleanStyle(d.type,d)}))}catch{}
+try{const s=JSON.parse(localStorage.getItem(DKEY));store=cleanStore(s)}catch{}
 function saveDraws(){if(draws.length)store[st.symbol]=draws;else delete store[st.symbol];try{localStorage.setItem(DKEY,JSON.stringify(store))}catch{}}
 const remember=()=>{undo.push(JSON.stringify(draws));if(undo.length>50)undo.shift()};
 function resetDraws(){closeText(false);draws=store[st.symbol]||[];undo=[];draft=sel=drag=null;setTool(null)}
@@ -168,7 +170,7 @@ addEventListener('pointerup',e=>{if(!drag||!e.isPrimary)return;const d=drag;drag
   const q=pos(e);if(Math.hypot(q.x-d.q.x,q.y-d.q.y)>8)finish()});  // Arrastrar también vale; si no, espera al segundo clic.
 addEventListener('pointercancel',()=>{if(drag){if(drag.mode==='move'&&drag.moved)saveDraws();drag=null;draft=null;freeze(false);redraw()}});
 box.addEventListener('dblclick',e=>{const q=pos(e),f=bars.length&&hit(q.x,q.y,6);if(f&&f.d.type==='text')openText(f.d,false)});
-addEventListener('keydown',e=>{if(e.target.closest?.('input'))return;
+addEventListener('keydown',e=>{if(e.target.closest?.('input,dialog'))return;
   if(e.key==='Escape'){sel=null;setTool(null)}
   if((e.key==='Delete'||e.key==='Backspace')&&sel){e.preventDefault();removeSel()}
   if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&undo.length){e.preventDefault();draws=JSON.parse(undo.pop());sel=draft=null;saveDraws();sync();redraw()}});

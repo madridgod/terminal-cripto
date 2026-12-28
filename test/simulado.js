@@ -39,7 +39,7 @@ ok('historial antiguo x'+older,older>=1&&await ev('bars.length>1900&&bars.every(
 for(const t of ['1m','1D','1S']){await p.click(`#tfs >> text="${t}"`);await p.waitForTimeout(500);ok('tf '+t,(await p.textContent('#status'))=='En vivo')}
 await p.fill('#search','link');await p.click('text="Añadir"');await p.waitForTimeout(600);ok('añade link→LINKUSDT, primero en la lista',await ev("st.symbol==='LINKUSDT'&&document.querySelector('#list li').dataset.s==='LINKUSDT'"));
 await p.fill('#search','solana');await p.waitForTimeout(100);ok('busca por nombre',(await p.textContent('#results [aria-selected=true] span'))==='SOL / USDT');
-await p.fill('#search','ZZZZ');await p.waitForTimeout(100);ok('aviso sin resultados',/Sin resultados/.test(await p.textContent('#results')));await p.fill('#search','');
+await p.fill('#search','zz zz');await p.waitForTimeout(100);ok('aviso sin resultados',/Sin resultados/.test(await p.textContent('#results')));await p.fill('#search','');
 await p.click('[aria-label="Quitar ADAUSDT"]');await p.waitForTimeout(200);
 await p.reload();await p.waitForTimeout(800);ok('persistencia',await ev("st.symbol==='LINKUSDT'&&st.tf==='1w'&&!st.watch.includes('ADAUSDT')"));
 const o=opens;await socks.at(-1).close();await p.waitForTimeout(1800);ok('reconecta',opens>o&&(await p.textContent('#status'))=='En vivo');

@@ -16,10 +16,11 @@ CBRS;SPCX;QNT;SHAZ;ANT;MINIMAX;ZHIPU;ZHONGJI;GIGADEV;FRHC;FWDI;CYPH;PENG;AGPU;BN
 EWG:Alemania|Germany;EWQ:Francia|France CAC;EWU:Reino Unido|UK FTSE;EWJ:Japón|Japan Nikkei;EWY:Corea del Sur|Korea;EWT:Taiwán;EWZ:Brasil|Brazil;IEMG:Mercados emergentes|Emerging;VXUS:Mundo sin EE. UU.;SCHF:Países desarrollados;IJR:Pequeñas empresas EE. UU.;VUG:Crecimiento EE. UU.;
 GLD:Oro|Gold;SLV:Plata|Silver;PPLT:Platino;PALL:Paladio;GDX:Mineras de oro;COPX:Mineras de cobre;URA:Uranio;NLR:Energía nuclear;XLE:Energía|Petroleo;XOP:Petróleo y gas;ITA:Defensa;MOO:Agricultura;IGV:Software;SMH:Semiconductores;SOXX:Semiconductores;
 IBIT:Bitcoin (ETF);BITX:Bitcoin x2;TQQQ:Nasdaq 100 x3;SQQQ:Nasdaq 100 x-3;SOXL:Semiconductores x3;SOXS:Semiconductores x-3;TMF:Bonos 20 años x3;UVXY:VIX x1,5|Volatilidad;KORU:Corea x3;NVDL:Nvidia x2;MUU:Micron x2;MVLL:Marvell x2;INTW:Intel x2;SGOV:Letras del Tesoro;TBLL:Letras del Tesoro;KSTR:China STAR 50;EWZS:Brasil pequeñas;DRAM;SNXX;ARTY;SKDD;SKUU;BOT;JPST;JAAA`,'etf')]);
-const KINDS={stock:'Acción',etf:'ETF'},CATS={all:'Todo',crypto:'Cripto',stock:'Acciones',etf:'ETF e índices'};
+const KINDS={stock:'Acción',etf:'ETF',tv:'TradingView'},CATS={all:'Todo',crypto:'Cripto',stock:'Acciones',etf:'ETF e índices',tv:'Bolsa, IBEX y divisas'};
 const isK=id=>id.startsWith('K:');
 // null si es una criptomoneda.
 function asset(id){
+  if(isT(id)){const {ex,t}=tvParts(id);return{t,src:ex||'TradingView',kind:'tv',name:'',alias:'',...TVLIST.get(id)}}
   const m=isK(id)?[0,id.slice(2,-1)]:/^([A-Z0-9]+)B(?:USDT|USDC|USD|EUR)$/.exec(id);if(!m||(!isK(id)&&!STOCKS.has(m[1])))return null;
   return{t:m[1],src:isK(id)?'Kraken':'Binance',...(STOCKS.get(m[1])||{kind:'stock',name:'',alias:''})}}
 const label=id=>asset(id)?.t||id;

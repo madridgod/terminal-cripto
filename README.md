@@ -3,6 +3,7 @@
 Terminal de gráficos de cripto, acciones y ETF con datos públicos de Binance y Kraken en directo. No necesita cuentas ni claves.
 
 Las acciones y los ETF son versiones tokenizadas: siguen al valor original, pero no son el precio oficial de la bolsa.
+El resto (IBEX, bolsa española, divisas…) se abre en el gráfico gratuito de TradingView, sin los dibujos ni indicadores propios.
 
 Pruébalo: https://madridgod.github.io/terminal-cripto/
 
@@ -31,6 +32,7 @@ El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y est
 - `src/index.html`: la aplicación
 - `src/lightweight-charts.js`: librería de gráficos de TradingView 5.4.0 (Apache 2.0)
 - `src/mercados.js`: acciones y ETF, y conexión con Kraken
+- `src/tradingview.js`: gráfico integrado de TradingView para lo demás
 - `src/dibujos.js`: herramientas de dibujo
 - `src/importar.js`: importar una lista de TradingView
 - `src/copia.js`: copia de seguridad

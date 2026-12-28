@@ -7,10 +7,13 @@ const PROXY={SPX:'SPY',SPX500:'SPY',SPX500USD:'SPY',US500:'SPY',SP500:'SPY',ES1:
 function matcher(list){
   const ids=new Set(list.map(x=>x.s)),stock=new Map(),base=new Map();
   const cost=x=>x.src==='Binance'?0:quiet.has(x.s)?2:1,q=x=>['USDT','USDC','USD','EUR'].indexOf(x.q);
-  for(const x of list){const m=x.kind==='crypto'?base:stock,o=m.get(x.b);if(x.kind==='crypto'&&q(x)<0)continue;
+  for(const x of list){if(x.kind==='tv')continue;const m=x.kind==='crypto'?base:stock,o=m.get(x.b);if(x.kind==='crypto'&&q(x)<0)continue;
     if(!o||(x.kind==='crypto'?q(x)<q(o):cost(x)<cost(o)))m.set(x.b,x)}
   const share=t=>stock.get(t)||stock.get(t.replace('.',''));
-  return raw=>{
+  // Si aquí no está o apenas se negocia, se usa el gráfico de TradingView.
+  return raw=>{const r=direct(raw),bare=/^[A-Z0-9.]{1,6}$/.test(raw);
+    if((!r||quiet.has(r.id))&&(raw.includes(':')&&!raw.startsWith('K:')||bare))return tvId(raw)||r;return r};
+  function direct(raw){
     if(ids.has(raw))return{id:raw};
     const up=raw.toUpperCase(),i=up.lastIndexOf(':'),ex=i<0?'':up.slice(0,i),sym=(i<0?up:up.slice(i+1)).replace(/\.P$|!$/,'').replace(/[\/_-]/g,'');
     if(!sym)return null;
@@ -24,7 +27,7 @@ function tokens(text){
   const out=[];for(const t of text.replace(/^\uFEFF/,'').split(/[\n\r,;\t]+/)){const v=t.trim().replace(/^["']|["']$/g,'');
     if(v&&!v.startsWith('###')&&!/^[\d.%+-]+$/.test(v)&&!out.includes(v))out.push(v)}
   return out}
-const imp=$('imp'),MAXLIST=300;let impSeek=0;
+const imp=$('imp'),MAXLIST=600;let impSeek=0;
 const impSay=t=>{$('impMsg').textContent=t};
 async function preview(){
   const my=++impSeek,all=tokens($('impText').value),box=$('impList');box.replaceChildren();$('impAdd').disabled=true;$('impMiss').textContent='';
@@ -35,7 +38,7 @@ async function preview(){
   for(const t of all.slice(0,1000)){const r=find(t);if(!r){miss.push(t);continue}if(seen.has(r.id))continue;seen.add(r.id);
     const x=by.get(r.id),l=document.createElement('label'),c=document.createElement('input'),a=document.createElement('span'),b=document.createElement('small');
     c.type='checkbox';c.checked=true;c.value=r.id;c.onchange=count;a.textContent=label(r.id)+(x?.name?' · '+x.name:'');
-    b.textContent=(r.alt?'en lugar de '+t:st.watch.includes(r.id)?'Ya en tu lista':x?.src||'')+(quiet.has(r.id)?' · poco activo':'');l.append(c,a,b);box.append(l)}
+    b.textContent=isT(r.id)&&!r.alt?'Gráfico de TradingView':(r.alt?'en lugar de '+t:st.watch.includes(r.id)?'Ya en tu lista':x?.src||'')+(quiet.has(r.id)?' · poco activo':'');l.append(c,a,b);box.append(l)}
   if(miss.length)$('impMiss').textContent=`No disponibles (${miss.length}): ${miss.slice(0,40).join(', ')}${miss.length>40?'…':''}`;
   count()}
 const chosen=()=>[...$('impList').querySelectorAll('input:checked')].map(c=>c.value);

@@ -55,6 +55,9 @@ main{position:relative;min-width:0;min-height:0}
 #customBox{display:grid;place-items:center;width:30px;height:32px;margin-right:8px;border:1px solid transparent;border-radius:5px;cursor:pointer}#customBox.on{border-color:var(--accent)}#customBox:focus-within{outline:2px solid var(--accent)}
 #custom{width:20px;height:20px;padding:0;border:1px dashed var(--mute);border-radius:4px;cursor:pointer}#custom::-webkit-color-swatch-wrapper{padding:2px}#custom::-webkit-color-swatch{border:0;border-radius:2px}
 #note{position:absolute;z-index:6;width:190px;font-size:16px}
+#tv{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:var(--bg)}#tv[hidden]{display:none}#tvFrame{flex:1;min-height:0}#tvFrame iframe{width:100%;height:100%;border:0;display:block}
+#tv p{margin:0;padding:6px 12px;font-size:13px;color:var(--mute);border-top:1px solid var(--line)}#tv a{color:var(--accent)}
+.tv #tools,.tv #style,.tv #legend{display:none}.tv #inds{opacity:.35}
 #msg{position:absolute;z-index:4;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:var(--bg)}
 #msg[hidden]{display:none}#msg p{margin:0;max-width:46ch}
 #msg button{border-color:var(--line);color:var(--text)}
@@ -87,7 +90,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
 </header>
 <main><div id="chart"></div><div id="legend"></div><input id="note" maxlength="200" placeholder="Escribe y pulsa Intro" aria-label="Texto del dibujo" hidden>
 <div id="tools" role="toolbar" aria-label="Herramientas de dibujo"><span id="grip" title="Mover barra"></span><button id="trash" title="Borrar dibujo (Supr)" aria-label="Borrar dibujo" disabled></button></div>
-<div id="style" role="toolbar" aria-label="Estilo del dibujo" hidden><label id="customBox" title="Otro color"><input type="color" id="custom" aria-label="Otro color"></label></div><div id="msg" hidden><p></p><button id="retry">Reintentar</button></div></main>
+<div id="style" role="toolbar" aria-label="Estilo del dibujo" hidden><label id="customBox" title="Otro color"><input type="color" id="custom" aria-label="Otro color"></label></div><div id="tv" hidden><div id="tvFrame"></div><p>Tus dibujos e indicadores no funcionan en este gráfico. <a id="tvLink" target="_blank" rel="noopener nofollow"></a></p></div><div id="msg" hidden><p></p><button id="retry">Reintentar</button></div></main>
 <dialog id="imp" aria-labelledby="impTitle"><h2 id="impTitle">Importar lista</h2>
 <p>Pega tus símbolos o carga el archivo .txt que exporta TradingView. También vale una lista sencilla: AAPL, BTC, SPY…</p>
 <textarea id="impText" rows="4" aria-label="Símbolos" placeholder="NASDAQ:AAPL, BINANCE:BTCUSDT, SP:SPX" spellcheck="false" autocapitalize="off"></textarea>
@@ -112,6 +115,7 @@ const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim
 const UP=css('--up'),DOWN=css('--down');
 
 /*MERCADOS*/
+/*TRADINGVIEW*/
 /* ---------- Indicadores: reciben números y devuelven null donde aún no hay valor ---------- */
 function sma(v,n){let s=0;return v.map((x,i)=>{s+=x;if(i>=n)s-=v[i-n];return i>=n-1?s/n:null})}
 function ema(v,n){
@@ -150,7 +154,7 @@ const INDS={
 };
 
 /* ---------- Estado guardado ---------- */
-const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^(K:[A-Za-z0-9.]{1,15}x|[A-Z0-9]{4,24})$/.test(s);
+const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^(K:[A-Za-z0-9.]{1,15}x|T:([A-Z0-9_]{1,20}:)?[A-Z0-9.!_&\/-]{1,30}|[A-Z0-9]{4,24})$/.test(s);
 let st={symbol:'BTCUSDT',tf:'1h',inds:['ema20','ema50','rsi'],watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','SPYBUSDT','QQQBUSDT','NVDABUSDT','AAPLBUSDT']};
 function cleanState(s){const o={...st};if(!s||typeof s!=='object')return o;
   if(okSym(s.symbol))o.symbol=s.symbol;if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;
@@ -230,7 +234,8 @@ function status(t,c=''){$('status').textContent=t;$('status').className=c}
 function message(t){$('msg').hidden=!t;$('msg').querySelector('p').textContent=t||''}
 
 async function load(){
-  const my=++token;closeWs();bars=[];hover=null;noMore=false;loadingOld=false;message('');status('Cargando');save();renderList();resetDraws();drawAll();
+  const my=++token;closeWs();bars=[];hover=null;noMore=false;loadingOld=false;message('');status('Cargando');save();renderList();resetDraws();drawAll();showTv();
+  if(isT(st.symbol)){connect();return}
   try{
     const [h,dg]=await Promise.all([getBars(),decimals()]);
     if(my!==token)return;if(!h.bars.length)throw new ApiError(isK(st.symbol)?'Kraken no tiene velas de '+label(st.symbol)+' en esta temporalidad porque apenas se negocia. Prueba con 1D o con otro símbolo.':'Todavía no hay datos de este símbolo.');digits=dg;
@@ -259,7 +264,7 @@ function onBar(b){
 /* Una conexión por mercado. build() devuelve null si no hay nada que seguir en él. */
 class Feed{
   constructor(k,build,handle){Object.assign(this,{k,build,handle,ws:null,timer:0,tries:0,last:0,dropped:false})}
-  get main(){return isK(st.symbol)===this.k}
+  get main(){return !isT(st.symbol)&&isK(st.symbol)===this.k}
   close(){clearTimeout(this.timer);const w=this.ws;this.ws=null;if(w){w.onopen=w.onclose=w.onmessage=null;w.close()}}
   open(){
     this.close();const c=this.build();if(!c)return;const w=this.ws=new WebSocket(c.url);this.last=Date.now();
@@ -270,8 +275,8 @@ class Feed{
   // Un socket puede quedarse mudo sin cerrarse (por ejemplo, al suspender el portátil).
   check(){if(this.ws&&Date.now()-this.last>30000){this.dropped=true;if(this.main)status('Reconectando');this.open()}}}
 const feeds=[
-  new Feed(false,()=>{const s=st.watch.filter(w=>!isK(w)).map(w=>w.toLowerCase()+'@miniTicker');
-    if(!isK(st.symbol))s.unshift(st.symbol.toLowerCase()+'@kline_'+st.tf);return s.length?{url:WS+s[0],hello:s.length>1?[{method:'SUBSCRIBE',params:s.slice(1),id:1}]:[]}:null},
+  new Feed(false,()=>{const s=st.watch.filter(w=>!isK(w)&&!isT(w)).map(w=>w.toLowerCase()+'@miniTicker');
+    if(!isK(st.symbol)&&!isT(st.symbol))s.unshift(st.symbol.toLowerCase()+'@kline_'+st.tf);return s.length?{url:WS+s[0],hello:s.length>1?[{method:'SUBSCRIBE',params:s.slice(1),id:1}]:[]}:null},
   m=>{const d=m.data;if(!d)return;if(d.e==='24hrMiniTicker')return setTicker(d.s,+d.c,+d.o);
     if(d.e!=='kline'||d.s!==st.symbol||d.k.i!==st.tf)return;
     const k=d.k;onBar({time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v})}),
@@ -296,12 +301,12 @@ function setTicker(s,p,o){ticks[s]={p,o};paint(s);if(s===st.symbol)document.titl
 function renderList(){
   $('list').replaceChildren(...st.watch.map(s=>{const li=document.createElement('li');li.dataset.s=s;if(s===st.symbol)li.className='on';
     const b=document.createElement('button');b.className='pick';
-    for(const [tag,cls,txt] of [['span','',label(s)],['span','p','–'],['small','',asset(s)?asset(s).src+' · 24 h':'24 h'],['small','c','']]){const e=document.createElement(tag);e.className=cls;e.textContent=txt;b.append(e)}
-    b.onclick=()=>{if(st.symbol!==s||!bars.length){st.symbol=s;load()}};
+    for(const [tag,cls,txt] of [['span','',label(s)],['span','p',isT(s)?'':'–'],['small','',isT(s)?asset(s).src:asset(s)?asset(s).src+' · 24 h':'24 h'],['small','c','']]){const e=document.createElement(tag);e.className=cls;e.textContent=txt;b.append(e)}
+    b.onclick=()=>{if(st.symbol!==s||(!bars.length&&!isT(s))){st.symbol=s;load()}};
     const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Quitar '+label(s));if(asset(s)?.name)b.title=asset(s).name;
-    x.onclick=()=>{st.watch=st.watch.filter(w=>w!==s);save();renderList();if(bars.length)connect()};
+    x.onclick=()=>{st.watch=st.watch.filter(w=>w!==s);save();renderList();if(bars.length||isT(st.symbol))connect()};
     li.append(b,x);return li}));st.watch.forEach(paint)}
-async function loadTickers(){const own=st.watch.filter(s=>!isK(s));for(let i=0;i<own.length;i+=80)get('/ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(own.slice(i,i+80)))).then(r=>r.forEach(t=>setTicker(t.symbol,+t.lastPrice,+t.openPrice))).catch(()=>{})}
+async function loadTickers(){const own=st.watch.filter(s=>!isK(s)&&!isT(s));for(let i=0;i<own.length;i+=80)get('/ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(own.slice(i,i+80)))).then(r=>r.forEach(t=>setTicker(t.symbol,+t.lastPrice,+t.openPrice))).catch(()=>{})}
 /* ---------- Buscador ----------
    Los errores 400 de Binance llegan sin CORS y el navegador los oculta: se busca en la lista completa. */
 const NAMES={BTC:'Bitcoin',ETH:'Ethereum Ether',SOL:'Solana',BNB:'Binance Coin',XRP:'Ripple',ADA:'Cardano',DOGE:'Dogecoin',AVAX:'Avalanche',DOT:'Polkadot',LINK:'Chainlink',LTC:'Litecoin',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',TRX:'Tron',XLM:'Stellar',UNI:'Uniswap',ATOM:'Cosmos',NEAR:'Near',ETC:'Ethereum Classic',FIL:'Filecoin',APT:'Aptos',ARB:'Arbitrum',OP:'Optimism',HBAR:'Hedera',ICP:'Internet Computer',ALGO:'Algorand',VET:'VeChain',AAVE:'Aave',POL:'Polygon Matic',SUI:'Sui',TON:'Toncoin',PAXG:'Pax Gold Oro',RENDER:'Render',INJ:'Injective',FET:'Fetch',GRT:'The Graph',XTZ:'Tezos',SAND:'Sandbox',MANA:'Decentraland'};
@@ -314,7 +319,7 @@ function entry(s,b,q){const a=asset(s);return a?{s,b:a.t,q,n:plain(a.name+' '+a.
 const symbols=()=>all??=Promise.allSettled([
   get('/exchangeInfo?symbolStatus=TRADING&showPermissionSets=false').then(r=>r.symbols.filter(s=>okSym(s.symbol)).map(s=>entry(s.symbol,s.baseAsset,s.quoteAsset))),
   kpairs().then(m=>[...m.keys()].filter(okSym).map(id=>entry(id,'','USD')))]).then(rs=>{
-    const bad=rs.filter(r=>r.status==='rejected');if(bad.length)all=null;if(bad.length===2)throw bad[0].reason;return rs.flatMap(r=>r.value||[])});
+    const bad=rs.filter(r=>r.status==='rejected');if(bad.length)all=null;if(bad.length===2)throw bad[0].reason;return[...rs.flatMap(r=>r.value||[]),...[...TVLIST.keys()].map(id=>entry(id,'',''))]});
 function rank(x,q){const n=x.n;if(x.kind!=='crypto'&&x.s.replace(/^K:/,'').toUpperCase().startsWith(q)&&!x.b.startsWith(q))return 4;return x.s===q?0:x.b===q?1:n===q?2:x.b.startsWith(q)?3:x.s.startsWith(q)?4:n.split(' ').some(w=>w.startsWith(q))||n.startsWith(q)?5:x.b.includes(q)?6:9}
 const cleanQ=()=>plain($('search').value).trim();
 const showResults=on=>{$('results').hidden=!on;$('search').setAttribute('aria-expanded',on)};
@@ -328,14 +333,17 @@ async function search(){
   if(my!==seek)return;const q=raw.replace(/ /g,''),qi=x=>{const i=QUOTES.indexOf(x.q);return i<0?9:i};
   for(const k of ['crypto','stock','etf'])counts[k]=new Set(list.filter(x=>x.kind===k&&(k!=='crypto'||x.q==='USDT')).map(x=>x.b)).size;
   list=list.filter(x=>cat==='all'||x.kind===cat);
-  const pop=x=>{const i=POPULAR.indexOf(x.b);return i<0?99:i},src=x=>x.src==='Binance'?0:quiet.has(x.s)?2:1;
-  found=raw?list.map(x=>({x,r:Math.min(rank(x,q),rank(x,raw))})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||(src(a.x)>1)-(src(b.x)>1)||pop(a.x)-pop(b.x)||src(a.x)-src(b.x)||qi(a.x)-qi(b.x)||a.x.b.length-b.x.b.length||a.x.s.localeCompare(b.x.s)).map(o=>o.x)
-    :list.filter(x=>cat==='all'?pop(x)<99&&(x.q==='USDT'||x.kind!=='crypto'):x.kind!=='crypto'||x.q==='USDT').sort((a,b)=>pop(a)-pop(b)||(src(a)>1)-(src(b)>1)||a.b.localeCompare(b.b)||src(a)-src(b));
+  // Cualquier otro símbolo se puede abrir en el gráfico de TradingView.
+  const typed=$('search').value.trim().toUpperCase(),any=/^([A-Z0-9_]+:)?[A-Z0-9.!_&\/-]{1,30}$/.test(typed)&&(cat==='all'||cat==='tv')?tvId(typed):null;
+  const pop=x=>{const i=POPULAR.indexOf(x.b);return i<0?99:i},src=x=>x.kind==='tv'?3:x.src==='Binance'?0:quiet.has(x.s)?2:1;
+  found=raw?list.map(x=>({x,r:Math.min(rank(x,q),rank(x,raw))})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||(src(a.x)===2)-(src(b.x)===2)||pop(a.x)-pop(b.x)||src(a.x)-src(b.x)||qi(a.x)-qi(b.x)||a.x.b.length-b.x.b.length||a.x.s.localeCompare(b.x.s)).map(o=>o.x)
+    :cat==='tv'?list:list.filter(x=>cat==='all'?pop(x)<99&&(x.q==='USDT'||x.kind!=='crypto'):x.kind!=='crypto'||x.q==='USDT').sort((a,b)=>pop(a)-pop(b)||(src(a)>1)-(src(b)>1)||a.b.localeCompare(b.b)||src(a)-src(b));
   if(raw)found=found.slice(0,60);  // Sin texto se muestra la categoría entera.
-  if(!found.length){note('Sin resultados para «'+raw+'»'+(cat==='all'?'':' en '+CATS[cat])+'. Hay cripto, acciones y ETF que cotizan en Binance o Kraken. No están el IBEX, las acciones españolas ni el forex.');return}
+  if(any&&!found.some(x=>x.s===any.id||x.b===raw))found.push(entry(any.id,'',''));
+  if(!found.length){note('Sin resultados para «'+raw+'»'+(cat==='all'?'':' en '+CATS[cat])+'. Prueba con su símbolo, por ejemplo BME:SAN o NYSE:DIS.');return}
   $('results').replaceChildren(chips(),...found.map((x,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('small');
     d.setAttribute('role','option');d.id='r'+i;a.textContent=x.kind==='crypto'?x.b+' / '+x.q:x.b+(x.name?' · '+x.name:'');
-    b.textContent=(st.watch.includes(x.s)?'En tu lista · ':'')+(x.kind==='crypto'?x.name||'Cripto':(quiet.has(x.s)?'Poco activo':KINDS[x.kind])+' · '+x.src);d.append(a,b);
+    b.textContent=(st.watch.includes(x.s)?'En tu lista · ':'')+(x.kind==='crypto'?x.name||'Cripto':(quiet.has(x.s)?'Poco activo':KINDS[x.kind])+(x.src?' · '+x.src:''));d.append(a,b);
     d.onpointerdown=e=>e.preventDefault();d.onclick=()=>choose(x.s);return d}));
   showResults(true);$('results').scrollTop=0;mark(0)}
 function mark(i){active_=i;[...$('results').querySelectorAll('[role=option]')].forEach((d,j)=>d.setAttribute('aria-selected',i===j));$('search').setAttribute('aria-activedescendant','r'+i);$('r'+i)?.scrollIntoView({block:'nearest'})}

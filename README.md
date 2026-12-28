@@ -1,6 +1,8 @@
 # terminal-cripto
 
-Terminal de gráficos de cripto con datos públicos de Binance en directo. No necesita cuentas ni claves.
+Terminal de gráficos de cripto, acciones y ETF con datos públicos de Binance y Kraken en directo. No necesita cuentas ni claves.
+
+Las acciones y los ETF son versiones tokenizadas: siguen al valor original, pero no son el precio oficial de la bolsa.
 
 Pruébalo: https://madridgod.github.io/terminal-cripto/
 
@@ -28,6 +30,7 @@ El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y est
 
 - `src/index.html`: la aplicación
 - `src/lightweight-charts.js`: librería de gráficos de TradingView 5.4.0 (Apache 2.0)
+- `src/mercados.js`: acciones y ETF, y conexión con Kraken
 - `src/dibujos.js`: herramientas de dibujo
 - `src/copia.js`: copia de seguridad
 - `src/build.js`: une todo en `mi-terminal.html`
@@ -47,4 +50,4 @@ node test/copia.js
 
 ## Pendiente
 
-Alertas por Telegram, backtesting y acciones.
+Alertas por Telegram, backtesting e indicadores configurables.

@@ -28,7 +28,7 @@ ok('SMA/EMA/BB',await ev(`JSON.stringify([sma([1,2,3,4],3),ema([1,2,3,5],3)])===
 ok('MACD',await ev(`(()=>{const v=bars.map(b=>b.close),m=macd(v);return m.line[24]===null&&m.line[25]!==null&&m.signal[32]===null&&m.signal[33]!==null})()`));
 const T=await ev('bars.at(-1).time*1000'),n=await ev('bars.length');
 kl('BTCUSDT','1h',T,94321);await p.waitForTimeout(100);ok('actualiza vela',await ev('bars.at(-1).close===94321')&&await ev('bars.length')==n);
-kl('BTCUSDT','1h',T+36e5,94000);await p.waitForTimeout(100);ok('vela nueva',await ev('bars.length')==n+1);
+kl('BTCUSDT','1h',T+36e5,94000);await p.waitForTimeout(100);ok('vela nueva',await ev('bars.length')==n+1);ok('la línea de precio sigue a la última vela',await ev('lastLine.options().price===94000'));
 kl('ETHUSDT','1h',T+36e5,1);await p.waitForTimeout(100);ok('ignora otro par',await ev('bars.at(-1).close===94000'));
 await p.click('text="MACD"');await p.click('text="Bollinger"');await p.waitForTimeout(400);ok('paneles 3',await ev('chart.panes().length')==3);
 await p.screenshot({path:require('os').tmpdir()+'/a.png'});

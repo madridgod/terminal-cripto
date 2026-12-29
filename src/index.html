@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mi terminal</title>
 <style>
-:root{--bg:#11151a;--panel:#181d24;--line:#2a323c;--text:#e4e8ec;--mute:#93a0ad;--up:#35b58a;--down:#ee6a5f;--accent:#e8b04a}
+:root{--bg:#000;--panel:#0f0f0f;--line:#2a2a2a;--text:#dbdbdb;--mute:#9a9a9a;--up:#35c43f;--down:#f25450;--accent:#e8b04a}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--text);font:14px/1.4 system-ui,sans-serif;display:grid;grid-template:auto minmax(0,1fr)/minmax(0,1fr) 250px;height:100dvh;font-variant-numeric:tabular-nums}
@@ -35,7 +35,7 @@ main{position:relative;min-width:0;min-height:0}
 #results [role=option]{display:flex;justify-content:space-between;padding:9px 12px;cursor:pointer}
 #results [aria-selected=true]{background:var(--line)}#results small{color:var(--mute)}
 #chart{touch-action:none}#chart.drawing *{cursor:crosshair!important}#chart.hit *{cursor:pointer!important}
-#tools{position:absolute;z-index:5;left:50%;bottom:40px;transform:translateX(-50%);display:flex;align-items:center;background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
+#tools{position:absolute;z-index:5;left:50%;bottom:40px;transform:translateX(-50%);display:flex;align-items:center;background:#131313f2;border:1px solid var(--line);border-radius:8px;padding:3px}
 #tools button{padding:6px;line-height:0;color:var(--text)}#tools button[aria-pressed=true]{color:var(--accent)}#tools button:disabled{opacity:.35;cursor:default}
 #grip{width:18px;height:30px;cursor:grab;touch-action:none;background:radial-gradient(circle,var(--mute) 1.3px,transparent 1.6px) center/7px 8px}
 #imp textarea{width:100%;font:16px/1.4 system-ui,sans-serif;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;resize:vertical}
@@ -64,7 +64,7 @@ main{position:relative;min-width:0;min-height:0}
 #btOut.old{opacity:.4}#btCards{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border:1px solid var(--line)}#btCards div{display:grid;padding:9px 11px;background:var(--panel)}#btCards b{font-size:19px}#btCards small{color:var(--mute)}
 #btChart{height:210px;margin-bottom:12px}#bt .key span{margin-right:16px}#bt .key span::before{content:"";display:inline-block;width:14px;height:3px;margin-right:6px;vertical-align:middle;background:var(--accent)}#bt .key span+span::before{background:var(--mute)}
 #bt details{margin-top:12px}#bt summary{cursor:pointer;padding:6px 0}#bt .scroll{overflow:auto;max-height:280px}#bt table{border-collapse:collapse;width:100%;white-space:nowrap}#bt :is(th,td){text-align:right;padding:5px 8px;border-bottom:1px solid var(--line)}#bt th{color:var(--mute);font-weight:400}
-#style{position:absolute;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 8px);background:#1e242cf2;border:1px solid var(--line);border-radius:8px;padding:3px}
+#style{position:absolute;z-index:5;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;width:max-content;max-width:calc(100% - 8px);background:#131313f2;border:1px solid var(--line);border-radius:8px;padding:3px}
 #style[hidden],#style [hidden]{display:none}
 #style button{display:grid;place-items:center;width:30px;height:32px;padding:0;color:var(--text)}
 #style .dot{width:16px;height:16px;border-radius:50%}#style .auto{background:conic-gradient(#ee6a5f,#e8b04a,#35b58a,#5aa9e6,#c58be0,#ee6a5f)}
@@ -143,6 +143,8 @@ const TFS={'1h':'1h','1d':'1D'};
 const $=id=>document.getElementById(id), L=LightweightCharts;
 const css=v=>getComputedStyle(document.documentElement).getPropertyValue(v).trim();
 const UP=css('--up'),DOWN=css('--down');
+// Velas como en TradingView: más oscuras que el verde y el rojo de los textos, que deben leerse bien.
+const CUP='#16a51d',CDOWN='#b01918';
 
 /*MERCADOS*/
 /*TRADINGVIEW*/
@@ -163,21 +165,25 @@ const isDay=()=>/[dw]$/.test(st.tf);
 const fmtDate=(t,o)=>new Date(t*1000).toLocaleString('es',{...o,...(isDay()?{timeZone:'UTC'}:{})});
 const chart=L.createChart($('chart'),{autoSize:true,
   layout:{background:{color:css('--bg')},textColor:css('--mute'),panes:{separatorColor:css('--line')}},
-  grid:{vertLines:{color:'#1c222a'},horzLines:{color:'#1c222a'}},
+  grid:{vertLines:{visible:false},horzLines:{color:'#0a0a0a'}},
   crosshair:{mode:L.CrosshairMode.Normal},rightPriceScale:{borderColor:css('--line')},
   localization:{timeFormatter:t=>fmtDate(t,isDay()?{dateStyle:'medium'}:{dateStyle:'medium',timeStyle:'short'})},
   timeScale:{borderColor:css('--line'),timeVisible:true,rightOffset:6,barSpacing:st.zoom,
     tickMarkFormatter:(t,k)=>fmtDate(t,k===0?{year:'numeric'}:k===1?{month:'short'}:k===2?{day:'numeric',month:'short'}:{hour:'2-digit',minute:'2-digit'})}});
-const candles=chart.addSeries(L.CandlestickSeries,{upColor:UP,downColor:DOWN,wickUpColor:UP,wickDownColor:DOWN,borderVisible:false});
+const candles=chart.addSeries(L.CandlestickSeries,{upColor:CUP,downColor:CDOWN,wickUpColor:CUP,wickDownColor:CDOWN,borderVisible:false,priceLineVisible:false});
+// Línea aparte para que sea malva y la etiqueta conserve el color de la vela.
+let lastLine=null;
+function paintLast(){const b=bars.at(-1);if(!b){if(lastLine)candles.removePriceLine(lastLine);lastLine=null;return}
+  if(lastLine)lastLine.applyOptions({price:b.close});else lastLine=candles.createPriceLine({price:b.close,color:'#a58bb0',lineWidth:1,lineStyle:1,axisLabelVisible:false})}
 const volume=chart.addSeries(L.HistogramSeries,{priceScaleId:'vol',priceFormat:{type:'volume'},priceLineVisible:false,lastValueVisible:false});
 chart.priceScale('vol').applyOptions({scaleMargins:{top:.84,bottom:0}});
 candles.priceScale().applyOptions({scaleMargins:{top:.14,bottom:.2}});
 
 let bars=[],active=[],digits=2,token=0,loadingOld=false,noMore=false,hover=null;
-const volPt=b=>({time:b.time,value:b.volume,color:(b.close>=b.open?UP:DOWN)+'55'});
+const volPt=b=>({time:b.time,value:b.volume,color:(b.close>=b.open?CUP:CDOWN)+'66'});
 function point(l,vals,i){const v=vals[l.key][i],time=bars[i].time;if(v===null)return{time};
   if(l.key!=='hist')return{time,value:v};
-  return{time,value:v,color:(v>=0?UP:DOWN)+'99'}}
+  return{time,value:v,color:(v>=0?CUP:CDOWN)+'bb'}}
 function buildInds(){
   active.forEach(a=>a.series.forEach(s=>chart.removeSeries(s)));
   let pane=1;const pf={type:'price',precision:digits,minMove:10**-digits};
@@ -192,8 +198,8 @@ function calcAll(){const c=bars.map(b=>b.close);active.forEach(a=>a.vals=a.d.cal
 function restyle(s){const a=active.find(x=>x.s===s);if(!a)return;a.lines=a.d.lines(s);
   a.lines.forEach((l,j)=>a.series[j].applyOptions(l.opt));(a.d.levels?.(s)||[]).forEach((price,j)=>a.levels[j].applyOptions({price}));drawInds()}
 function drawInds(){calcAll();active.forEach(a=>a.lines.forEach((l,j)=>a.series[j].setData(bars.map((_,i)=>point(l,a.vals,i)))));legend()}
-function drawAll(){candles.setData(bars);volume.setData(bars.map(volPt));drawInds();paintSignals()}
-function drawLast(){const i=bars.length-1;candles.update(bars[i]);volume.update(volPt(bars[i]));calcAll();
+function drawAll(){candles.setData(bars);volume.setData(bars.map(volPt));drawInds();paintSignals();paintLast()}
+function drawLast(){const i=bars.length-1;candles.update(bars[i]);paintLast();volume.update(volPt(bars[i]));calcAll();
   active.forEach(a=>a.lines.forEach((l,j)=>a.series[j].update(point(l,a.vals,i))));legend()}
 
 const num=(v,d=digits)=>v.toLocaleString('es',{minimumFractionDigits:d,maximumFractionDigits:d});

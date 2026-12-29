@@ -73,9 +73,9 @@ function paintDraw(c,d,on){const g=geom(d);if(!g)return;c.textBaseline='middle';
   for(const [x1,y1,x2,y2,f] of g.fills){c.fillStyle=f;c.fillRect(Math.min(x1,x2),Math.min(y1,y2),Math.abs(x2-x1),Math.abs(y2-y1))}
   for(const l of g.lines){c.strokeStyle=l.c;c.lineWidth=(l.thin?1.4:WIDTHS[d.w-1])+(on?.6:0);c.setLineDash(l.dash||DASHES[d.dash]);c.beginPath();c.moveTo(l.x1,l.y1);c.lineTo(l.x2,l.y2);c.stroke()}
   c.setLineDash([]);
-  for(const l of g.labels){c.font=l.f||FONT;c.textAlign=l.align;if(l.bg){const m=c.measureText(l.t).width/2+6;c.fillStyle='#11151aee';c.fillRect(l.x-m,l.y-10,m*2,20)}c.fillStyle=l.c;c.fillText(l.t,l.x,l.y)}
+  for(const l of g.labels){c.font=l.f||FONT;c.textAlign=l.align;if(l.bg){const m=c.measureText(l.t).width/2+6;c.fillStyle='#000000ee';c.fillRect(l.x-m,l.y-10,m*2,20)}c.fillStyle=l.c;c.fillText(l.t,l.x,l.y)}
   if(on){c.strokeStyle=INK;c.lineWidth=1.5;if(g.box)c.strokeRect(g.box[0],g.box[1],g.box[2]-g.box[0],g.box[3]-g.box[1]);
-    c.fillStyle='#11151a';for(const q of g.handles){c.beginPath();c.arc(q.x,q.y,5,0,7);c.fill();c.stroke()}}}
+    c.fillStyle='#000000';for(const q of g.handles){c.beginPath();c.arc(q.x,q.y,5,0,7);c.fill();c.stroke()}}}
 candles.attachPrimitive({attached:p=>{redraw=p.requestUpdate},detached(){},updateAllViews(){},
   paneViews:()=>[{zOrder:()=>'top',renderer:()=>({draw:t=>t.useMediaCoordinateSpace(({context:c})=>{if(!bars.length)return;
     draws.forEach(d=>{if(d!==editing)paintDraw(c,d,d===sel)});if(draft)paintDraw(c,draft,true)})})}]});

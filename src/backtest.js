@@ -124,7 +124,7 @@ function btShow(b,r){
   if(n)notes.push(`Primera mitad: ${pct(r.half[0])}. Segunda mitad: ${pct(r.half[1])}.`);
   if(n&&n<30)notes.push(`Con solo ${plural(n,'operación','operaciones')}, el resultado puede deberse al azar.`);
   $('btNotes').textContent=notes.join(' ');$('btOut').hidden=false;$('btOut').classList.remove('old');
-  if(!btChart){btChart=L.createChart($('btChart'),{autoSize:true,handleScroll:false,handleScale:false,layout:{background:{color:css('--bg')},textColor:css('--mute')},grid:{vertLines:{visible:false},horzLines:{color:'#1c222a'}},
+  if(!btChart){btChart=L.createChart($('btChart'),{autoSize:true,handleScroll:false,handleScale:false,layout:{background:{color:css('--bg')},textColor:css('--mute')},grid:{vertLines:{visible:false},horzLines:{color:'#1a1a1a'}},
       rightPriceScale:{borderColor:css('--line')},localization:{timeFormatter:t=>day(t)},timeScale:{borderColor:css('--line'),minBarSpacing:.01,tickMarkFormatter:(t,k)=>day(t,k===0?{year:'numeric'}:k===1?{month:'short'}:{day:'numeric',month:'short'})}});
     btLines=[css('--mute'),css('--accent')].map(color=>btChart.addSeries(L.LineSeries,{color,lineWidth:1.5,priceLineVisible:false,priceFormat:{type:'custom',minMove:.01,formatter:v=>num(v,Math.abs(v)<10?1:0)+' %'}}))}
   const step=Math.ceil(r.eq.length/1000),cap=bt.costs[0];

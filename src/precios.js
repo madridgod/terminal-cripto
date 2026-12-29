@@ -16,7 +16,9 @@ function showPrices(){
   f.src='https://www.tradingview-widget.com/embed-widget/market-overview/?locale=es#'+encodeURIComponent(JSON.stringify({width:'100%',height:'100%',colorTheme:'dark',isTransparent:false,backgroundColor:css('--panel'),
     showChart:false,showSymbolLogo:false,showFloatingTooltip:false,...(location.protocol==='https:'?{largeChartUrl:location.origin+location.pathname}:{}),
     tabs:[{title:'Tu lista',symbols:part.map(id=>{const n=TVLIST.get(id)?.name;return n?{s:id.slice(2),d:n}:{s:id.slice(2)}})}]}));
-  $('prFrame').replaceChildren(f)}
+  // Si carga mientras arranca la página, a veces ocupa solo la mitad de su alto: se espera, y después se le hace recalcular.
+  const size=v=>()=>{f.style.height=v};f.onload=()=>{setTimeout(size('150%'),1500);setTimeout(size(''),2300)};
+  const put=()=>{if(pKey===key)$('prFrame').replaceChildren(f)},wait=1500-performance.now();if(wait>0){$('prFrame').replaceChildren();setTimeout(put,wait)}else put()}
 function openPrices(on){pOpen=on;if(!phone.matches)try{localStorage.setItem(PKEY,on?'si':'no')}catch{}showPrices()}
 $('prOpen').onclick=()=>openPrices(!pOpen);$('prClose').onclick=()=>openPrices(false);
 $('prPrev').onclick=()=>{pg--;showPrices()};$('prNext').onclick=()=>{pg++;showPrices()};

@@ -46,7 +46,7 @@ $('impFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!
 $('impAdd').onclick=()=>{const add=chosen();if(!add.length)return;
   const next=[...new Set([...add,...($('impSwap').checked?[]:st.watch)])];
   if(next.length>MAXLIST){impSay(`La lista admite ${MAXLIST} símbolos y quedarían ${next.length}. Desmarca algunos.`);return}
-  st.watch=next;imp.close();st.symbol=add[0];load();loadTickers();document.querySelector('aside').scrollTo(0,0)};
+  st.watch=next;imp.close();st.symbol=add[0];load();loadTickers();$('list').scrollTo(0,0)};
 
 // Enlace con la lista incluida: #lista=NASDAQ:AAPL,BINANCE:BTCUSDT. Solo rellena el cuadro; nada se añade sin confirmar.
 if(location.hash.startsWith('#lista=')){let l='';try{l=decodeURIComponent(location.hash.slice(7))}catch{}

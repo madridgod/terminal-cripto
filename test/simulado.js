@@ -66,4 +66,18 @@ await p.click('#tfs >> text="1D"');ok('tras pulsar un botón también',await key
 await p.click('#search');ok('escribir un espacio en el buscador no cambia',await key('Space')==='T:BME:SAN');await p.fill('#search','');await p.keyboard.press('Escape');
 await p.click('#impOpen');ok('ni con una ventana abierta',await key('Space')==='T:BME:SAN');await p.keyboard.press('Escape');
 await p.locator('#list .pick').first().focus();await p.keyboard.press('Tab');await p.keyboard.press('Tab');ok('con Tab, espacio pulsa el botón',await key('Space')==='ETHUSDT');
+// Panel de precios
+await p.setViewportSize({width:1280,height:800});
+const fr=()=>ev("(f=>f?JSON.parse(decodeURIComponent(f.src.split('#')[1])).tabs[0].symbols.map(x=>x.s).join():'')(document.querySelector('#prFrame iframe'))");
+await ev("st.watch=['BTCUSDT',...[...TVLIST.keys()].slice(0,65)];st.symbol='BTCUSDT';load()");await p.waitForTimeout(200);
+ok('precios: solo bolsa, en grupos',(await fr()).split(',').length===30&&!/BTC/.test(await fr())&&await p.textContent('#prPage')==='1 de 3');
+await p.click('#prNext');await p.click('#prNext');ok('precios: cambia de grupo',(await fr()).split(',').length===5&&await p.isDisabled('#prNext'));
+await ev("st.symbol=st.watch[40];load()");ok('precios: sigue al gráfico abierto',await p.textContent('#prPage')==='2 de 3');
+await ev("window.pf=document.querySelector('#prFrame iframe')");await p.mouse.move(300,300);await key('Space');ok('precios: no recarga al pasar al siguiente',await ev("pf===document.querySelector('#prFrame iframe')&&st.symbol===st.watch[41]"));
+await p.click('#prClose');ok('precios: se oculta',await p.isHidden('#prices')&&await fr()==='');
+const page='file://'+require('path').join(__dirname,'../mi-terminal.html');await p.goto('about:blank');await p.goto(page);await p.waitForTimeout(300);ok('precios: recuerda que está oculto',await p.isHidden('#prices'));await p.click('#prOpen');ok('precios: vuelve',await p.isVisible('#prices'));
+const w0=await ev('st.watch.join()');await p.goto('about:blank');await p.goto(page+'?tvwidgetsymbol=NYSE%3ASCHW%2FPD');await p.waitForTimeout(300);ok('enlace del panel abre el gráfico sin tocar la lista',await ev("st.symbol==='T:NYSE:SCHW/PD'&&!location.search")&&await ev('st.watch.join()')===w0);
+await p.goto('about:blank');await p.goto(page+'?tvwidgetsymbol=%3Cimg%3E');await p.waitForTimeout(300);ok('enlace dañado se ignora',await ev("st.symbol==='T:NYSE:SCHW/PD'"));
+await p.setViewportSize({width:390,height:800});await p.waitForTimeout(200);ok('móvil: empieza cerrado',await p.isHidden('#prices')&&await fr()==='');await p.click('#prOpen');ok('móvil: se abre sin desborde',await p.isVisible('#prices')&&await ev('document.documentElement.scrollWidth<=390'));await p.click('#prClose');
+await p.setViewportSize({width:1280,height:800});await ev("st.watch=['BTCUSDT'];st.symbol='BTCUSDT';load()");ok('sin bolsa no hay panel',await p.isHidden('#prices')&&await p.isHidden('#prOpen'));
 console.log('errores:',errs);if(errs.length)process.exitCode=1;await b.close()})()

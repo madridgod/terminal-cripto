@@ -78,8 +78,11 @@ main{position:relative;min-width:0;min-height:0}
 #msg{position:absolute;z-index:4;inset:0;display:grid;place-content:center;justify-items:center;gap:10px;text-align:center;padding:24px;background:var(--bg)}
 #msg[hidden]{display:none}#msg p{margin:0;max-width:46ch}
 #msg button{border-color:var(--line);color:var(--text)}
-aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;min-width:0}
-#list{list-style:none;margin:0;padding:0}
+aside{display:flex;flex-direction:column;border-left:1px solid var(--line);background:var(--panel);min-width:0;min-height:0}
+#list{list-style:none;margin:0;padding:0;flex:1;min-height:0;overflow:auto}
+#prices{flex:0 1 48%;min-height:0;display:flex;flex-direction:column;border-top:1px solid var(--line);background:var(--panel)}#prices[hidden],#prNav[hidden],#prOpen[hidden]{display:none}
+#prices .top{display:flex;align-items:center;gap:4px;padding:5px 6px 5px 12px;border-bottom:1px solid var(--line)}#prices h2{margin:0 auto 0 0;font-size:14px;white-space:nowrap}#prNav{display:flex;align-items:center;font-size:13px;color:var(--mute);white-space:nowrap}#prices button{padding:4px 8px}#prNav button:disabled{opacity:.35;cursor:default}
+#prFrame{flex:1;min-height:0}#prFrame iframe{display:block;width:100%;height:100%;border:0}
 #list li{display:flex;align-items:stretch;border-bottom:1px solid var(--line)}
 #list li.on{box-shadow:inset 3px 0 var(--accent)}
 .pick{flex:1;display:grid;grid-template-columns:1fr auto;text-align:left;padding:8px 2px 8px 12px;border-radius:0;color:var(--text)}
@@ -90,7 +93,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
 @media(max-width:760px){
  body{grid-template:auto auto minmax(0,1fr)/minmax(0,1fr)}
  aside{grid-row:2;border:0;border-bottom:1px solid var(--line)}
- #list{display:flex}#list li{flex:none;border:0;border-right:1px solid var(--line)}
+ #list{display:flex;overflow-x:auto}#prices{position:fixed;z-index:15;inset:auto 0 0;height:62dvh;border-radius:12px 12px 0 0}#prices button{padding:8px 12px}#list li{flex:none;border:0;border-right:1px solid var(--line)}
  #list li.on{box-shadow:inset 0 -3px var(--accent)}
  #tools button{padding:6px 5px}
  #btCards{grid-template-columns:repeat(2,1fr)!important}
@@ -106,6 +109,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
   <div class="group" id="tfs" role="group" aria-label="Temporalidad"></div>
   <div class="group" id="inds" role="group" aria-label="Indicadores"></div>
   <button id="btOpen" title="Probar una estrategia con datos pasados">Backtest</button><button id="btClear" hidden>Quitar señales</button>
+  <button id="prOpen" title="Precios de acciones, ETF, índices y divisas" aria-pressed="false" hidden>Precios</button>
   <button id="impOpen" title="Importar una lista de seguimiento">Importar lista</button>
   <button id="copyOpen" title="Copia de seguridad">Copia</button>
   <div id="status" role="status">Cargando</div>
@@ -134,7 +138,7 @@ aside{border-left:1px solid var(--line);background:var(--panel);overflow:auto;mi
 <div id="copyLoad" hidden><button id="copyMerge">Añadir a lo que tengo</button><button id="copyReplace">Sustituir todo</button><p>«Añadir» no borra nada. «Sustituir» borra tu lista y tus dibujos actuales en este navegador, y no se puede deshacer.</p></div>
 <div class="row"><button id="copySave">Descargar copia</button><button id="copyPick">Cargar copia</button><button id="copyClose">Cerrar</button></div>
 <input type="file" id="copyFile" accept=".json,application/json" aria-label="Archivo de copia" hidden></dialog>
-<aside aria-label="Lista de seguimiento"><ul id="list"></ul></aside>
+<aside aria-label="Lista de seguimiento"><ul id="list"></ul><section id="prices" aria-label="Precios de bolsa" hidden><div class="top"><h2>Bolsa</h2><div id="prNav"><button id="prPrev" aria-label="Grupo anterior">‹</button><span id="prPage"></span><button id="prNext" aria-label="Grupo siguiente">›</button></div><button id="prClose" title="Ocultar precios" aria-label="Ocultar precios">×</button></div><div id="prFrame"></div></section></aside>
 <script>/*LIB*/</script>
 <script>
 'use strict';
@@ -288,6 +292,7 @@ const feeds=[
 const closeWs=()=>feeds.forEach(f=>f.close()),connect=()=>feeds.forEach(f=>f.open());
 setInterval(()=>feeds.forEach(f=>f.check()),5000);
 
+/*PRECIOS*/
 /* ---------- Lista ---------- */
 const ticks={};
 function paint(s){const t=ticks[s],li=[...$('list').children].find(x=>x.dataset.s===s);if(!li||!t)return;
@@ -302,7 +307,7 @@ function renderList(){
     b.onclick=()=>{if(st.symbol!==s||(!bars.length&&!isT(s))){st.symbol=s;load()}};
     const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Quitar '+label(s));if(asset(s)?.name)b.title=asset(s).name;
     x.onclick=()=>{st.watch=st.watch.filter(w=>w!==s);save();renderList();if(bars.length||isT(st.symbol))connect()};
-    li.append(b,x);return li}));st.watch.forEach(paint)}
+    li.append(b,x);return li}));st.watch.forEach(paint);showPrices()}
 async function loadTickers(){const own=st.watch.filter(s=>!isT(s));for(let i=0;i<own.length;i+=80)get('/ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(own.slice(i,i+80)))).then(r=>r.forEach(t=>setTicker(t.symbol,+t.lastPrice,+t.openPrice))).catch(()=>{})}
 /* ---------- Teclado ----------
    Espacio abre el siguiente de la lista y Mayús+Espacio el anterior, como en TradingView. */
@@ -358,7 +363,7 @@ async function search(){
   showResults(true);$('results').scrollTop=0;mark(0)}
 function mark(i){active_=i;[...$('results').querySelectorAll('[role=option]')].forEach((d,j)=>d.setAttribute('aria-selected',i===j));$('search').setAttribute('aria-activedescendant','r'+i);$('r'+i)?.scrollIntoView({block:'nearest'})}
 function choose(s){seek++;st.watch=[s,...st.watch.filter(w=>w!==s)];st.symbol=s;$('search').value='';$('search').blur();showResults(false);
-  load();loadTickers();document.querySelector('aside').scrollTo(0,0)}
+  load();loadTickers();$('list').scrollTo(0,0)}
 $('search').oninput=search;$('search').onfocus=$('search').onclick=()=>{if($('results').hidden)search()};
 $('search').onblur=()=>showResults(false);
 $('search').onkeydown=e=>{if(e.key==='Escape'){showResults(false)}

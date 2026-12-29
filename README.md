@@ -29,6 +29,11 @@ La señal se decide al cierre de una vela y se ejecuta en la apertura de la sigu
 El stop loss y el objetivo son opcionales. Si una vela toca los dos, cuenta el stop.
 Solo funciona con cripto.
 
+## Precios de bolsa
+
+Debajo de la lista, un panel de TradingView muestra el precio y la variación de lo que no es cripto, en grupos de 30.
+El botón **Precios** lo muestra u oculta. Al pulsar un nombre se abre su gráfico en otra pestaña.
+
 ## Teclado
 
 `Espacio` abre el siguiente símbolo de tu lista y `Mayús+Espacio` el anterior.
@@ -49,6 +54,7 @@ El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y est
 - `src/index.html`: la aplicación
 - `src/lightweight-charts.js`: librería de gráficos de TradingView 5.4.0 (Apache 2.0)
 - `src/tradingview.js`: catálogo de bolsa, ETF, índices y divisas, y gráfico de TradingView
+- `src/precios.js`: panel de precios de bolsa
 - `src/indicadores.js`: cálculo y ajustes de los indicadores
 - `src/dibujos.js`: herramientas de dibujo
 - `src/importar.js`: importar una lista de TradingView

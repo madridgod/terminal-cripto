@@ -46,8 +46,8 @@ const label=id=>asset(id)?.t||id;
 /* Versiones tokenizadas de Binance (NVDABUSDT) y Kraken (K:NVDAx), y euro contra stablecoins: no son el precio de la bolsa.
    No se ofrecen, y las que hubiera guardadas pasan a su equivalente. */
 const TOKENS=new Map([...TVLIST].filter(([id,a])=>a.kind!=='fx'&&/^T:(NASDAQ|NYSE|AMEX|CBOE):/.test(id)).map(([id])=>[tvParts(id).t,id]));
-for(const [t,id] of Object.entries({BRKB:'NYSE:BRK.B',BYD:'OTC:BYDDY',BYDCO:'OTC:BYDDY',TCENT:'OTC:TCEHY',TENCENT:'OTC:TCEHY',XIAOMI:'OTC:XIACY',MEITUAN:'OTC:MPNGY'}))TOKENS.set(t,'T:'+id);
-for(const t of ['WBD','KUAISHOU','POPMART','MINIMAX','ZHIPU','ZHONGJI','GIGADEV'])TOKENS.set(t,'T:'+t);
+for(const [t,id] of Object.entries({BRKB:'NYSE:BRK.B',BYD:'OTC:BYDDY',BYDCO:'OTC:BYDDY',TCENT:'OTC:TCEHY',TENCENT:'OTC:TCEHY',XIAOMI:'OTC:XIACY',MEITUAN:'OTC:MPNGY',WBD:'NASDAQ:WBD'}))TOKENS.set(t,'T:'+id);
+for(const t of ['KUAISHOU','POPMART','MINIMAX','ZHIPU','ZHONGJI','GIGADEV'])TOKENS.set(t,'T:'+t);
 function modern(id){
   if(isT(id))return id;if(/^EUR(USDT|USDC|EURI)$/.test(id))return'T:FX:EURUSD';
   if(id.startsWith('K:')){const t=id.slice(2,-1);return TOKENS.get(t)||'T:'+t.toUpperCase()}

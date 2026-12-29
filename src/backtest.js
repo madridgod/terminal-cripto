@@ -51,8 +51,7 @@ async function btBars(days,progress){
   const id=st.symbol,tf=st.tf,sec=TFS_SEC[tf],key=[id,tf,days].join();
   if(btCache.key===key&&Date.now()-btCache.at<6e5)return btCache.bars;
   let all;
-  if(isK(id))all=await kbars(id,tf);
-  else{const q=(from,n)=>get(`/klines?symbol=${id}&interval=${tf}&startTime=${from}&limit=${n}`),first=(await q(0,1))[0]?.[0];
+  {const q=(from,n)=>get(`/klines?symbol=${id}&interval=${tf}&startTime=${from}&limit=${n}`),first=(await q(0,1))[0]?.[0];
     if(first===undefined)throw new ApiError('Todavía no hay datos de este símbolo.');
     const from=days?Math.max(first,Date.now()-days*864e5-WARM*sec*1e3):first,jobs=[];
     for(let t=from;t<Date.now();t+=1000*sec*1e3)jobs.push(t);
@@ -95,7 +94,7 @@ function btForm(){const s=STRATS[bt.strat];
   $('btText').textContent=s.text}
 $('btOpen').onclick=()=>{setTool(null);$('btTitle').textContent='Backtest · '+label(st.symbol)+' · '+TFS[st.tf];btForm();
   if(btLast?.key!==btKey()){$('btOut').hidden=true;btSay('')}
-  $('btGo').disabled=isT(st.symbol);if(isT(st.symbol))btSay('Este símbolo se ve en el gráfico de TradingView, que no permite descargar su historial. Prueba con cripto o con una acción de Binance.');
+  $('btGo').disabled=isT(st.symbol);if(isT(st.symbol))btSay('El backtest solo funciona con cripto. Este símbolo se ve en el gráfico de TradingView, que no permite descargar su historial.');
   btd.showModal()};
 $('btClose').onclick=()=>btd.close();btd.onclick=e=>{if(e.target===btd)btd.close()};
 $('btGo').onclick=async()=>{
@@ -111,7 +110,7 @@ $('btGo').onclick=async()=>{
   finally{if(my===btRun)$('btGo').disabled=false}};
 const day=(t,o={dateStyle:'medium'})=>fmtDate(t,o);
 function btShow(b,r){
-  const first=b[r.start],last=b.at(-1),n=r.trades.length,unit=isK(st.symbol)?'USD':(/(USDT|USDC|FDUSD|EUR|TRY|BRL|BTC|ETH|BNB)$/.exec(st.symbol)||[''])[0],money=v=>num(v,2)+(unit?' '+unit:'');
+  const first=b[r.start],last=b.at(-1),n=r.trades.length,unit=(/(USDT|USDC|FDUSD|EUR|TRY|BRL|BTC|ETH|BNB)$/.exec(st.symbol)||[''])[0],money=v=>num(v,2)+(unit?' '+unit:'');
   const short=+bt.days&&first.time>Date.now()/1000-bt.days*86400+3*86400;
   btSay(`Del ${day(first.time)} al ${day(last.time)}.`+(short?' No hay historial más antiguo para todo el periodo elegido.':''));
   const card=(name,value,note,c)=>el('div',{},el('small',{textContent:name}),el('b',{textContent:value,className:c||''}),el('small',{textContent:note||''})),sign=v=>v>=0?'up':'down';

@@ -1,9 +1,9 @@
 # terminal-cripto
 
-Terminal de gráficos de cripto, acciones y ETF con datos públicos de Binance y Kraken en directo. No necesita cuentas ni claves.
+Terminal de gráficos de cripto en directo con datos públicos de Binance, y de bolsa, ETF, índices y divisas con TradingView. No necesita cuentas ni claves.
 
-Las acciones y los ETF son versiones tokenizadas: siguen al valor original, pero no son el precio oficial de la bolsa.
-El resto (IBEX, bolsa española, divisas…) se abre en el gráfico gratuito de TradingView, sin los dibujos ni indicadores propios.
+Todo lo que no es cripto se abre en el gráfico gratuito de TradingView, con el precio de su bolsa o bróker (a menudo con 15 minutos de retraso).
+En ese gráfico no funcionan los dibujos, los indicadores ni el backtest propios.
 
 Pruébalo: https://madridgod.github.io/terminal-cripto/
 
@@ -27,7 +27,7 @@ Los botones de al lado los muestran u ocultan.
 Prueba un cruce de medias, RSI, Bollinger o MACD con el símbolo y el periodo que estés viendo, y lo compara con comprar y mantener.
 La señal se decide al cierre de una vela y se ejecuta en la apertura de la siguiente, con comisión y deslizamiento. Solo compras, con todo el capital.
 El stop loss y el objetivo son opcionales. Si una vela toca los dos, cuenta el stop.
-Kraken solo ofrece unas 720 velas por símbolo.
+Solo funciona con cripto.
 
 ## Dibujar
 
@@ -43,8 +43,7 @@ El botón **Copia** descarga un archivo con tu lista, indicadores, dibujos y est
 
 - `src/index.html`: la aplicación
 - `src/lightweight-charts.js`: librería de gráficos de TradingView 5.4.0 (Apache 2.0)
-- `src/mercados.js`: acciones y ETF, y conexión con Kraken
-- `src/tradingview.js`: gráfico integrado de TradingView para lo demás
+- `src/tradingview.js`: catálogo de bolsa, ETF, índices y divisas, y gráfico de TradingView
 - `src/indicadores.js`: cálculo y ajustes de los indicadores
 - `src/dibujos.js`: herramientas de dibujo
 - `src/importar.js`: importar una lista de TradingView

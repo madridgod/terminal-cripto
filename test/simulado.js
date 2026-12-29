@@ -1,7 +1,7 @@
 const {chromium}=require('playwright');
 (async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1366,height:800}});
 const errs=[];p.on('pageerror',e=>errs.push(e.message));
-let fail=false,kfail=false,older=0,socks=[],opens=0;const ms={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
+let fail=false,older=0,socks=[],opens=0;const ms={'1m':6e4,'5m':3e5,'15m':9e5,'1h':36e5,'4h':144e5,'1d':864e5,'1w':6048e5};
 const px=t=>90000+4000*Math.sin(t/3e8)+1500*Math.sin(t/4e7)+300*Math.sin(t/7e6);
 const bar=(t,m)=>{const o=px(t),c=px(t+m);return[t,o.toFixed(2),(Math.max(o,c)+80).toFixed(2),(Math.min(o,c)-80).toFixed(2),c.toFixed(2),String(100+50*Math.sin(t/1e7)),t+m-1]};
 await p.route('https://data-api.binance.vision/**',r=>{if(fail)return r.abort();const u=new URL(r.request().url()),q=u.searchParams,h={'access-control-allow-origin':'*'};let j;
@@ -13,13 +13,7 @@ await p.route('https://data-api.binance.vision/**',r=>{if(fail)return r.abort();
 await p.routeWebSocket(/data-stream/,w=>{opens++;socks.push(w)});
 const kl=(sym,i,t,c)=>socks.at(-1).send(JSON.stringify({data:{e:'kline',s:sym,k:{t,i,o:'90000',h:'95000',l:'89000',c:String(c),v:'5'}}}));
 const ev=x=>p.evaluate(x),ok=(n,v)=>{if(!v)process.exitCode=1;console.log(v?'OK  ':'FAIL',n)};
-await p.route('https://api.kraken.com/**',r=>{const u=new URL(r.request().url()),q=u.searchParams,h={'access-control-allow-origin':'*'};if(kfail)return r.abort();let j;
- if(u.pathname.endsWith('AssetPairs'))j=Object.fromEntries([['AAPLx',2],['DAXx',2],['AAPLSPV',2]].map(([b,d])=>[b+'USD',{wsname:b+'/USD',pair_decimals:d,status:'online'}]));
- else if(u.pathname.endsWith('Ticker'))j={AAPLxUSD:{t:[5,500]},DAXxUSD:{t:[0,1]}};
- else if(q.get('pair')==='DAXxUSD')j={DAXxUSD:[],last:0};
- else{const m=+q.get('interval')*60,e=Math.floor(Date.now()/1000/m)*m;j={[q.get('pair')]:Array.from({length:720},(_,i)=>[e-(719-i)*m,'340','345','335','342.5','341','10',i%10?3:0]),last:e}}
- r.fulfill({headers:h,json:{error:[],result:j}})});
-let ksock,ksub=[];await p.routeWebSocket(/ws.kraken.com/,w=>{ksock=w;ksub=[];w.onMessage(m=>ksub.push(JSON.parse(m)))});
+let ajenos=0;p.on('request',r=>{if(/kraken/.test(r.url()))ajenos++});await p.route('https://www.tradingview-widget.com/**',r=>r.fulfill({contentType:'text/html',body:''}));
 await p.goto('file://'+require('path').join(__dirname,'../mi-terminal.html'));await p.waitForTimeout(1200);
 ok('carga y en vivo',await ev('bars.length>=1000')&&(await p.textContent('#status'))=='En vivo');
 // indicadores contra cálculo de referencia
@@ -51,19 +45,16 @@ await ev("st.zoom=.5;load();0");await p.waitForTimeout(2500);ok('con zoom mínim
 await ev("st.zoom=3;load();0");await p.waitForTimeout(500);const o=opens;await socks.at(-1).close();await p.waitForTimeout(1800);ok('reconecta',opens>o&&(await p.textContent('#status'))=='En vivo');
 await p.setViewportSize({width:390,height:800});await p.waitForTimeout(400);ok('sin desborde móvil',await ev('document.documentElement.scrollWidth<=390'));console.log(await ev("document.documentElement.scrollWidth+' '+[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>391&&!e.closest('aside')).slice(0,6).map(e=>e.tagName+e.id+Math.round(e.getBoundingClientRect().right))"));await p.screenshot({path:require('os').tmpdir()+'/m.png'});
 fail=true;await p.click('#tfs >> text="1h"');await p.waitForTimeout(400);ok('error visible',await p.isVisible('#msg'));fail=false;await p.click('#retry');await p.waitForTimeout(600);ok('reintento',await ev('bars.length>=1000')&&!await p.isVisible('#msg'));
-// Acciones y ETF
+// Bolsa: solo TradingView, nunca versiones tokenizadas
 const T1=()=>p.textContent('#results [aria-selected=true]'),find=async q=>{await p.fill('#search',q);await p.waitForTimeout(80)};
-await find('apple');ok('acción por nombre, en los dos mercados',await T1()==='AAPL · AppleAcción · Binance'||/^AAPL · Apple.*Binance/.test(await T1()));ok('ofrece Kraken y descarta SPV',(await p.locator('#results [role=option]',{hasText:'Kraken'}).count())===1&&!/SPV/.test(await p.textContent('#results')));
-await find('s&p 500');ok('índice por nombre',/^SPY/.test(await T1()));await find('sp500');ok('índice por alias',/^SPY/.test(await T1()));
+await find('apple');ok('acción por nombre, con su bolsa',/^AAPL · AppleAcción · NASDAQ|^AAPL · Apple.*NASDAQ/.test(await T1()));
+ok('no ofrece versiones tokenizadas ni euro cripto',await ev("symbols().then(l=>l.every(x=>x.kind!=='crypto'||!/^(NVDAB|SPYB|AAPLB|EUR)$/.test(x.b))&&l.some(x=>x.s==='BTCUSDT'))"));
+await find('s&p 500');ok('índice por nombre',/S&P 500/.test(await T1()));await find('eurusd');ok('divisa',/EURUSD.*FX/.test(await T1()));await find('oro');ok('oro',/oro/i.test(await T1()));
 await find('arb');ok('ARB sigue siendo cripto',/^ARB \/ USDT/.test(await T1()));
-await find('');await p.click('#results .chips >> text=/ETF e índices/');await p.waitForTimeout(80);ok('muestra cuántos hay',/Acciones \(2\)/.test(await p.textContent('#results .chips'))&&/ETF e índices \(2\)/.test(await p.textContent('#results .chips')));ok('categoría sin escribir',await ev("found.length===3&&found.every(x=>x.kind==='etf')"));await p.click('#results .chips >> text="Todo"');
-await find('dax');ok('marca los poco activos',/Poco activo · Kraken/.test(await p.textContent('#results')));await p.keyboard.press('Enter');await p.waitForTimeout(400);ok('avisa si no hay velas',/apenas se negocia/.test(await p.textContent('#msg')));
-await find('apple');await p.locator('#results [role=option]',{hasText:'Kraken'}).click();await p.waitForTimeout(500);
-ok('gráfico de Kraken',await ev("st.symbol==='K:AAPLx'&&bars.length>600&&bars.length<720&&digits===2&&noMore")&&(await p.textContent('#status'))==='En vivo');
-ok('suscripción a Kraken',ksub.some(m=>m.params.channel==='ohlc'&&m.params.symbol[0]==='AAPLx/USD'&&m.params.interval===60)&&ksub.some(m=>m.params.channel==='ticker'));
-const kt=await ev('bars.at(-1).time'),ks=(t,c,s='AAPLx/USD',n=2)=>ksock.send(JSON.stringify({channel:'ohlc',type:'update',data:[{symbol:s,open:340,high:350,low:330,close:c,trades:n,volume:4,interval_begin:new Date(t*1000).toISOString(),interval:60}]})),kn=await ev('bars.length');
-ks(kt,349);await p.waitForTimeout(60);ok('Kraken actualiza vela',await ev('bars.at(-1).close===349')&&await ev('bars.length')===kn);ks(kt+3600,348);ks(kt+3600,1,'DAXx/USD');ks(kt+7200,1,'AAPLx/USD',0);await p.waitForTimeout(60);ok('Kraken añade vela e ignora vacías y ajenas',await ev('bars.at(-1).close===348')&&await ev('bars.length')===kn+1);
-ksock.send(JSON.stringify({channel:'ticker',type:'snapshot',data:[{symbol:'AAPLx/USD',last:330,change:30,change_pct:10}]}));await p.waitForTimeout(60);ok('variación 24 h',/\+10,00 %/.test(await p.textContent('#list li .c')));
-await p.reload();await p.waitForTimeout(700);ok('recuerda el símbolo de Kraken',await ev("st.symbol==='K:AAPLx'&&bars.length>600"));
-kfail=true;await p.reload();await p.waitForTimeout(600);ok('avisa si falla Kraken',/Kraken/.test(await p.textContent('#msg')));await find('nvidia');await p.waitForTimeout(100);ok('Binance sigue disponible',/^NVDA/.test(await T1()));await p.keyboard.press('Enter');await p.waitForTimeout(500);ok('acción de Binance',await ev("st.symbol==='NVDABUSDT'&&bars.length>=1000")&&/Nvidia · Acción tokenizada en Binance/.test(await p.textContent('#legend')));
+await find('');await p.click('#results .chips >> text=/^ETF/');await p.waitForTimeout(80);ok('muestra cuántos hay',await ev("counts.stock>150&&counts.etf>50&&counts.fx>15&&found.length===counts.etf&&found.every(x=>x.kind==='etf')"));await p.click('#results .chips >> text="Todo"');
+await find('spy');await p.keyboard.press('Enter');await p.waitForTimeout(300);ok('abre el gráfico de TradingView',await ev("st.symbol==='T:AMEX:SPY'")&&await p.isVisible('#tvFrame iframe'));
+await ev("localStorage.setItem(KEY,JSON.stringify({symbol:'K:GLDx',tf:'1h',watch:['BTCUSDT','NVDABUSDT','K:NVDAx','K:BRK.Bx','BRKBBUSDT','QQQBUSDT','K:BYDx','EURUSDT','BNBUSDT','ARBUSDT','SHIBUSDT','T:BME:SAN']}))");await p.goto('about:blank');await p.goto('file://'+require('path').join(__dirname,'../mi-terminal.html'));await p.waitForTimeout(600);
+ok('convierte lo guardado sin duplicar ni tocar la cripto',await ev("st.symbol==='T:AMEX:GLD'&&st.watch.join()==='BTCUSDT,T:NASDAQ:NVDA,T:NYSE:BRK.B,T:NASDAQ:QQQ,T:OTC:BYDDY,T:FX:EURUSD,BNBUSDT,ARBUSDT,SHIBUSDT,T:BME:SAN'"));
+ok('todo el catálogo es válido',await ev("[...TVLIST].every(([id,a])=>okSym(id)&&a.name&&!TVBLOCK.has(tvParts(id).ex))&&[...TOKENS.values()].every(okSym)"));
+await p.locator('#list li[data-s="BTCUSDT"] .pick').click();await p.waitForTimeout(500);ok('la cripto sigue en directo',await ev('bars.length>=1000')&&(await p.textContent('#status'))==='En vivo');ok('no contacta con Kraken',ajenos===0);
 console.log('errores:',errs);if(errs.length)process.exitCode=1;await b.close()})()

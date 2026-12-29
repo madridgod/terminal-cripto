@@ -7,17 +7,17 @@ await p.route('https://data-api.binance.vision/**',r=>{const u=new URL(r.request
  else if(u.pathname.endsWith('exchangeInfo'))j=q.get('symbol')?{symbols:[{filters:[{filterType:'PRICE_FILTER',tickSize:'0.01'}]}]}:{symbols:bases.flatMap(b=>['USDT','EUR'].map(c=>({symbol:b+c,baseAsset:b,quoteAsset:c})))};
  else if(u.pathname.endsWith('24hr')){const s=JSON.parse(q.get('symbols'));calls.push(s.length);j=s.map(symbol=>({symbol,lastPrice:'5',openPrice:'4'}))}
  r.fulfill({headers:h,json:j})});
-await p.route('https://api.kraken.com/**',r=>r.fulfill({headers:h,json:{error:[],result:r.request().url().includes('AssetPairs')?Object.fromEntries(['AAPLx','GLDx','BRK.Bx','DAXx','KOx'].map(b=>[b+'USD',{wsname:b+'/USD',pair_decimals:2,status:'online'}])):{GLDxUSD:{t:[1,50]},DAXxUSD:{t:[0,0]},'BRK.BxUSD':{t:[1,50]},KOxUSD:{t:[1,50]},AAPLxUSD:{t:[1,50]}}}}));
-await p.routeWebSocket(/ws.kraken/,()=>{});await p.routeWebSocket(/data-stream/,w=>{urls.push(w.url());w.onMessage(m=>subs.push(JSON.parse(m)))});
+await p.route('https://www.tradingview-widget.com/**',q=>q.fulfill({contentType:'text/html',body:'<p>widget</p>'}));
+await p.routeWebSocket(/data-stream/,w=>{urls.push(w.url());w.onMessage(m=>subs.push(JSON.parse(m)))});
 await p.goto('file://'+path.join(__dirname,'../mi-terminal.html'));await p.waitForTimeout(500);
 const ev=x=>p.evaluate(x),put=async t=>{await p.fill('#impText',t);await p.waitForTimeout(420)},ids=()=>ev('chosen().join()');
 await p.click('#impOpen');
 await put('###MIS ACCIONES,NASDAQ:AAPL,NYSE:BRK.B,NYSE:KO,###CRIPTO,BINANCE:BTCUSDT,BYBIT:SOLUSDT.P,COINBASE:ETHUSD,###ÍNDICES,SP:SPX,NASDAQ:NDX,TVC:GOLD,XETR:DAX,BME:SAN,BME:KO,FX:EURUSD,TVC:IBEX35,CBOE:VIX,LSE:EXPN,HKEX:327');
-ok('formato TradingView',await ids()==='AAPLBUSDT,K:BRK.Bx,K:KOx,BTCUSDT,SOLUSDT,ETHUSDT,SPYBUSDT,QQQBUSDT,K:GLDx,T:OANDA:DE30EUR,T:BME:SAN,T:BME:KO,T:FX:EURUSD,T:CAPITALCOM:SP35,T:CAPITALCOM:VIX');
+ok('formato TradingView',await ids()==='T:NASDAQ:AAPL,T:NYSE:BRK.B,T:NYSE:KO,BTCUSDT,SOLUSDT,ETHUSDT,T:OANDA:SPX500USD,T:OANDA:NAS100USD,T:TVC:GOLD,T:OANDA:DE30EUR,T:BME:SAN,T:BME:KO,T:FX:EURUSD,T:CAPITALCOM:SP35,T:CAPITALCOM:VIX');
 ok('no confunde otras bolsas y lista lo que falta',/No disponibles \(2\): LSE:EXPN, HKEX:327/.test(await p.textContent('#impMiss')));
-ok('explica las sustituciones',/SPY · S&P 500en lugar de SP:SPX/.test(await p.textContent('#impList')));
+ok('explica las sustituciones',/SPX500USD · S&P 500en lugar de SP:SPX/.test(await p.textContent('#impList')));
 await p.screenshot({path:path.join(os.tmpdir(),'importar.png')});
-await put('btc\neth; Arb\tnvda\n"AAPL"\nLINK/EUR\nK:AAPLx\nBTC\n123.4\n<img src=x onerror=alert(1)>');ok('símbolos sueltos',await ids()==='BTCUSDT,ETHUSDT,ARBUSDT,NVDABUSDT,AAPLBUSDT,LINKEUR,K:AAPLx');
+await put('btc\neth; Arb\tnvda\n"AAPL"\nLINK/EUR\nK:AAPLx\nBTC\n123.4\n<img src=x onerror=alert(1)>');ok('símbolos sueltos',await ids()==='BTCUSDT,ETHUSDT,ARBUSDT,T:NASDAQ:NVDA,T:NASDAQ:AAPL,LINKEUR');
 await put('nada,de,esto');ok('sin resultados no deja añadir',await p.isDisabled('#impAdd')&&/ninguno/.test(await p.textContent('#impMsg')));
 await p.setInputFiles('#impFile',{name:'lista.txt',mimeType:'text/plain',buffer:Buffer.from('\uFEFFBINANCE:LINKUSDT,BINANCE:ARBUSDT,BINANCE:SOLUSDT')});await p.waitForTimeout(300);
 await p.locator('#impList input').nth(1).uncheck();ok('archivo y desmarcar',await ids()==='LINKUSDT,SOLUSDT'&&await p.textContent('#impAdd')==='Añadir 2');
@@ -36,8 +36,8 @@ await p.click('#tfs >> text="1D"');await p.waitForTimeout(200);ok('temporalidad'
 await pickS('nyse:dis');ok('símbolo con bolsa',await ev("st.symbol==='T:NYSE:DIS'&&st.watch[0]==='T:NYSE:DIS'"));
 await pickS('telefonica');ok('sin acentos',(await cfg()).symbol==='BME:TEF');
 await p.reload();await p.waitForTimeout(500);ok('se recuerda',(await cfg()).symbol==='BME:TEF'&&(await p.textContent('#status'))==='TradingView');
-await pickS('nvda');ok('vuelve al gráfico propio',await ev("st.symbol==='NVDABUSDT'&&bars.length>=1000")&&await p.isHidden('#tv')&&await p.isVisible('#tools')&&await ev("!document.querySelector('#tvFrame iframe')&&!document.querySelector('#inds').inert"));
+await pickS('nvda');ok('acción en su bolsa',(await cfg()).symbol==='NASDAQ:NVDA');await pickS('eth');ok('vuelve al gráfico propio',await ev("st.symbol==='ETHUSDT'&&bars.length>=1000")&&await p.isHidden('#tv')&&await p.isVisible('#tools')&&await ev("!document.querySelector('#tvFrame iframe')&&!document.querySelector('#inds').inert"));
 ok('no pide a Binance símbolos ajenos',subs.concat(urls).every(x=>!/t:|bme|nyse/i.test(JSON.stringify(x))));
 const n0=await ev('st.watch.length');await p.goto('about:blank');await p.goto('file://'+path.join(__dirname,'../mi-terminal.html')+'#lista='+encodeURIComponent('NASDAQ:AAPL,BINANCE:BTCUSDT,<b>x'));await p.waitForTimeout(700);
-ok('enlace con lista: rellena y espera confirmación',await ids()==='AAPLBUSDT,BTCUSDT'&&await ev("imp.open&&location.hash===''")&&await ev('st.watch.length')===n0);
+ok('enlace con lista: rellena y espera confirmación',await ids()==='T:NASDAQ:AAPL,BTCUSDT'&&await ev("imp.open&&location.hash===''")&&await ev('st.watch.length')===n0);
 console.log('errores:',errs);if(errs.length)process.exitCode=1;await b.close()})()

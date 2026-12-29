@@ -146,17 +146,16 @@ const UP=css('--up'),DOWN=css('--down');
 // Velas como en TradingView: más oscuras que el verde y el rojo de los textos, que deben leerse bien.
 const CUP='#16a51d',CDOWN='#b01918';
 
-/*MERCADOS*/
 /*TRADINGVIEW*/
 /*INDICADORES*/
 /* ---------- Estado guardado ---------- */
 const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^(K:[A-Za-z0-9.]{1,15}x|T:([A-Z0-9_]{1,20}:)?[A-Z0-9.!_&\/-]{1,30}|[A-Z0-9]{4,24})$/.test(s);
 // zoom: píxeles que ocupa cada vela.
-let st={symbol:'BTCUSDT',tf:'1h',zoom:3,studies:oldStudies(['ema20','ema50','rsi']),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','SPYBUSDT','QQQBUSDT','NVDABUSDT','AAPLBUSDT']};
+let st={symbol:'BTCUSDT',tf:'1h',zoom:3,studies:oldStudies(['ema20','ema50','rsi']),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','T:AMEX:SPY','T:NASDAQ:QQQ','T:NASDAQ:NVDA','T:NASDAQ:AAPL']};
 function cleanState(s){const o={...st};if(!s||typeof s!=='object')return o;
-  if(okSym(s.symbol))o.symbol=s.symbol;if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;if(Number.isFinite(s.zoom)&&s.zoom>=.5&&s.zoom<=200)o.zoom=s.zoom;
+  if(okSym(s.symbol))o.symbol=modern(s.symbol);if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;if(Number.isFinite(s.zoom)&&s.zoom>=.5&&s.zoom<=200)o.zoom=s.zoom;
   o.studies=Array.isArray(s.studies)?s.studies.map(cleanStudy).filter(Boolean).slice(0,MAXIND):Array.isArray(s.inds)?oldStudies(s.inds):st.studies;
-  if(Array.isArray(s.watch))o.watch=[...new Set(s.watch.filter(okSym))];return o}
+  if(Array.isArray(s.watch))o.watch=[...new Set(s.watch.filter(okSym).map(modern))];return o}
 try{st=cleanState(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 
@@ -206,8 +205,7 @@ const num=(v,d=digits)=>v.toLocaleString('es',{minimumFractionDigits:d,maximumFr
 function legend(){
   const el=$('legend');el.replaceChildren();
   const add=(t,color,tag='span')=>{const e=document.createElement(tag);e.textContent=t;if(color)e.style.color=color;el.append(e)};
-  add(label(st.symbol)+' · '+TFS[st.tf],null,'b');const as=asset(st.symbol);
-  if(as)add((as.name?as.name+' · ':'')+KINDS[as.kind]+' tokenizad'+(as.kind==='stock'?'a':'o')+' en '+as.src+(quiet.has(st.symbol)?' · poco activo':''),'var(--mute)');if(!bars.length)return;
+  add(label(st.symbol)+' · '+TFS[st.tf],null,'b');if(!bars.length)return;
   let i=hover===null?bars.length-1:bars.findIndex(b=>b.time===hover);if(i<0)i=bars.length-1;
   const b=bars[i],col=b.close>=b.open?UP:DOWN,prev=i?bars[i-1].close:b.open,ch=(b.close/prev-1)*100;
   add('A '+num(b.open),col);add('Máx '+num(b.high),col);add('Mín '+num(b.low),col);add('C '+num(b.close),col);
@@ -227,13 +225,11 @@ const toBar=k=>({time:k[0]/1000,open:+k[1],high:+k[2],low:+k[3],close:+k[4],volu
 const bklines=(end)=>get(`/klines?symbol=${st.symbol}&interval=${st.tf}&limit=1000${end?'&endTime='+end:''}`);
 // Devuelve {bars, more}: more indica si puede haber velas más antiguas.
 async function getBars(end){
-  if(isK(st.symbol))return{bars:end?[]:await kbars(st.symbol,st.tf),more:false};
   const k=await bklines(end);return{bars:k.map(toBar),more:k.length===1000}}
 async function decimals(){
-  if(isK(st.symbol))return(await kpairs()).get(st.symbol)??2;
   const tick=(await get('/exchangeInfo?symbol='+st.symbol)).symbols[0].filters.find(f=>f.filterType==='PRICE_FILTER').tickSize;
   return(tick.replace(/0+$/,'').split('.')[1]||'').length}
-const explain=e=>e instanceof ApiError?e.message:'No se pudo conectar con '+(isK(st.symbol)?'Kraken':'Binance')+'. Revisa tu conexión o si tu red, VPN o bloqueador impide el acceso.';
+const explain=e=>e instanceof ApiError?e.message:'No se pudo conectar con '+'Binance. Revisa tu conexión o si tu red, VPN o bloqueador impide el acceso.';
 function status(t,c=''){$('status').textContent=t;$('status').className=c}
 function message(t){$('msg').hidden=!t;$('msg').querySelector('p').textContent=t||''}
 
@@ -242,7 +238,7 @@ async function load(){
   if(isT(st.symbol)){connect();return}
   try{
     const [h,dg]=await Promise.all([getBars(),decimals()]);
-    if(my!==token)return;if(!h.bars.length)throw new ApiError(isK(st.symbol)?'Kraken no tiene velas de '+label(st.symbol)+' en esta temporalidad porque apenas se negocia. Prueba con 1D o con otro símbolo.':'Todavía no hay datos de este símbolo.');digits=dg;
+    if(my!==token)return;if(!h.bars.length)throw new ApiError('Todavía no hay datos de este símbolo.');digits=dg;
     candles.applyOptions({priceFormat:{type:'price',precision:digits,minMove:10**-digits}});
     chart.timeScale().applyOptions({barSpacing:st.zoom});bars=h.bars;noMore=!h.more;buildInds();drawAll();
     candles.priceScale().applyOptions({autoScale:true});
@@ -270,33 +266,25 @@ function onBar(b){
   if(!bars.length)return;const last=bars[bars.length-1];if(b.time<last.time)return;
   if(b.time===last.time)bars[bars.length-1]=b;else bars.push(b);drawLast()}
 
-/* Una conexión por mercado. build() devuelve null si no hay nada que seguir en él. */
+/* Conexión en directo. build() devuelve null si no hay nada que seguir en él. */
 class Feed{
-  constructor(k,build,handle){Object.assign(this,{k,build,handle,ws:null,timer:0,tries:0,last:0,dropped:false})}
-  get main(){return !isT(st.symbol)&&isK(st.symbol)===this.k}
+  constructor(build,handle){Object.assign(this,{build,handle,ws:null,timer:0,tries:0,last:0,dropped:false})}
+  get main(){return !isT(st.symbol)}
   close(){clearTimeout(this.timer);const w=this.ws;this.ws=null;if(w){w.onopen=w.onclose=w.onmessage=null;w.close()}}
   open(){
     this.close();const c=this.build();if(!c)return;const w=this.ws=new WebSocket(c.url);this.last=Date.now();
     w.onopen=()=>{this.tries=0;this.last=Date.now();(c.hello||[]).forEach(m=>w.send(JSON.stringify(m)));if(this.main)status('En vivo','live');
-      if(this.dropped){this.dropped=false;if(this.main)resync();if(!this.k)loadTickers()}};
+      if(this.dropped){this.dropped=false;if(this.main)resync();loadTickers()}};
     w.onclose=()=>{if(this.ws!==w)return;this.ws=null;this.dropped=true;if(this.main)status('Reconectando');this.timer=setTimeout(()=>this.open(),Math.min(30000,1000*2**this.tries++))};
     w.onmessage=e=>{this.last=Date.now();this.handle(JSON.parse(e.data))}}
   // Un socket puede quedarse mudo sin cerrarse (por ejemplo, al suspender el portátil).
   check(){if(this.ws&&Date.now()-this.last>30000){this.dropped=true;if(this.main)status('Reconectando');this.open()}}}
 const feeds=[
-  new Feed(false,()=>{const s=st.watch.filter(w=>!isK(w)&&!isT(w)).map(w=>w.toLowerCase()+'@miniTicker');
-    if(!isK(st.symbol)&&!isT(st.symbol))s.unshift(st.symbol.toLowerCase()+'@kline_'+st.tf);return s.length?{url:WS+s[0],hello:s.length>1?[{method:'SUBSCRIBE',params:s.slice(1),id:1}]:[]}:null},
+  new Feed(()=>{const s=st.watch.filter(w=>!isT(w)).map(w=>w.toLowerCase()+'@miniTicker');
+    if(!isT(st.symbol))s.unshift(st.symbol.toLowerCase()+'@kline_'+st.tf);return s.length?{url:WS+s[0],hello:s.length>1?[{method:'SUBSCRIBE',params:s.slice(1),id:1}]:[]}:null},
   m=>{const d=m.data;if(!d)return;if(d.e==='24hrMiniTicker')return setTicker(d.s,+d.c,+d.o);
     if(d.e!=='kline'||d.s!==st.symbol||d.k.i!==st.tf)return;
-    const k=d.k;onBar({time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v})}),
-  new Feed(true,()=>{const pair=id=>id.slice(2)+'/USD',w=st.watch.filter(isK),sub=params=>({method:'subscribe',params}),hello=[];
-    if(isK(st.symbol))hello.push(sub({channel:'ohlc',symbol:[pair(st.symbol)],interval:KMIN[st.tf],snapshot:true}));
-    if(w.length)hello.push(sub({channel:'ticker',symbol:w.map(pair),event_trigger:'trades',snapshot:true}));
-    return hello.length?{url:'wss://ws.kraken.com/v2',hello}:null},
-  m=>{if(!Array.isArray(m.data))return;
-    for(const d of m.data){const id='K:'+String(d.symbol).replace(/\/USD$/,'');
-      if(m.channel==='ticker'&&d.last>0)setTicker(id,+d.last,d.last-(d.change||0));
-      if(m.channel==='ohlc'&&id===st.symbol&&d.interval===KMIN[st.tf]&&d.trades>0)onBar({time:Date.parse(d.interval_begin)/1000,open:+d.open,high:+d.high,low:+d.low,close:+d.close,volume:+d.volume})}})];
+    const k=d.k;onBar({time:k.t/1000,open:+k.o,high:+k.h,low:+k.l,close:+k.c,volume:+k.v})})];
 const closeWs=()=>feeds.forEach(f=>f.close()),connect=()=>feeds.forEach(f=>f.open());
 setInterval(()=>feeds.forEach(f=>f.check()),5000);
 
@@ -310,12 +298,12 @@ function setTicker(s,p,o){ticks[s]={p,o};paint(s);if(s===st.symbol)document.titl
 function renderList(){
   $('list').replaceChildren(...st.watch.map(s=>{const li=document.createElement('li');li.dataset.s=s;if(s===st.symbol)li.className='on';
     const b=document.createElement('button');b.className='pick';
-    for(const [tag,cls,txt] of [['span','',label(s)],['span','p',isT(s)?'':'–'],['small','',isT(s)?asset(s).src:asset(s)?asset(s).src+' · 24 h':'24 h'],['small','c','']]){const e=document.createElement(tag);e.className=cls;e.textContent=txt;b.append(e)}
+    for(const [tag,cls,txt] of [['span','',label(s)],['span','p',isT(s)?'':'–'],['small','',isT(s)?asset(s).src:'24 h'],['small','c','']]){const e=document.createElement(tag);e.className=cls;e.textContent=txt;b.append(e)}
     b.onclick=()=>{if(st.symbol!==s||(!bars.length&&!isT(s))){st.symbol=s;load()}};
     const x=document.createElement('button');x.className='del';x.textContent='×';x.setAttribute('aria-label','Quitar '+label(s));if(asset(s)?.name)b.title=asset(s).name;
     x.onclick=()=>{st.watch=st.watch.filter(w=>w!==s);save();renderList();if(bars.length||isT(st.symbol))connect()};
     li.append(b,x);return li}));st.watch.forEach(paint)}
-async function loadTickers(){const own=st.watch.filter(s=>!isK(s)&&!isT(s));for(let i=0;i<own.length;i+=80)get('/ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(own.slice(i,i+80)))).then(r=>r.forEach(t=>setTicker(t.symbol,+t.lastPrice,+t.openPrice))).catch(()=>{})}
+async function loadTickers(){const own=st.watch.filter(s=>!isT(s));for(let i=0;i<own.length;i+=80)get('/ticker/24hr?type=MINI&symbols='+encodeURIComponent(JSON.stringify(own.slice(i,i+80)))).then(r=>r.forEach(t=>setTicker(t.symbol,+t.lastPrice,+t.openPrice))).catch(()=>{})}
 /* ---------- Buscador ----------
    Los errores 400 de Binance llegan sin CORS y el navegador los oculta: se busca en la lista completa. */
 const NAMES={BTC:'Bitcoin',ETH:'Ethereum Ether',SOL:'Solana',BNB:'Binance Coin',XRP:'Ripple',ADA:'Cardano',DOGE:'Dogecoin',AVAX:'Avalanche',DOT:'Polkadot',LINK:'Chainlink',LTC:'Litecoin',BCH:'Bitcoin Cash',SHIB:'Shiba Inu',TRX:'Tron',XLM:'Stellar',UNI:'Uniswap',ATOM:'Cosmos',NEAR:'Near',ETC:'Ethereum Classic',FIL:'Filecoin',APT:'Aptos',ARB:'Arbitrum',OP:'Optimism',HBAR:'Hedera',ICP:'Internet Computer',ALGO:'Algorand',VET:'VeChain',AAVE:'Aave',POL:'Polygon Matic',SUI:'Sui',TON:'Toncoin',PAXG:'Pax Gold Oro',RENDER:'Render',INJ:'Injective',FET:'Fetch',GRT:'The Graph',XTZ:'Tezos',SAND:'Sandbox',MANA:'Decentraland'};
@@ -323,13 +311,11 @@ const QUOTES=['USDT','USDC','EUR','USD','BTC'];
 let all=null,found=[],active_=0,seek=0,cat='all',moved=false,counts={};
 const POPULAR=['BTC','ETH','SPY','QQQ','NVDA','AAPL','TSLA','SOL','MSFT','AMZN','GOOGL','META','GLD','IWM','SLV','EWJ','EWZ','XRP','BNB'];
 const plain=s=>s.normalize('NFD').toUpperCase().replace(/[^A-Z0-9. ]/g,'');
-function entry(s,b,q){const a=asset(s);return a?{s,b:a.t,q,n:plain(a.name+' '+a.alias),name:a.name,kind:a.kind,src:a.src}:{s,b,q,n:plain(NAMES[b]||''),name:(NAMES[b]||'').split(' ')[0],kind:'crypto',src:'Binance'}}
-// Si un mercado falla se muestra el otro, y se vuelve a intentar en la siguiente búsqueda.
-const symbols=()=>all??=Promise.allSettled([
-  get('/exchangeInfo?symbolStatus=TRADING&showPermissionSets=false').then(r=>r.symbols.filter(s=>okSym(s.symbol)).map(s=>entry(s.symbol,s.baseAsset,s.quoteAsset))),
-  kpairs().then(m=>[...m.keys()].filter(okSym).map(id=>entry(id,'','USD')))]).then(rs=>{
-    const bad=rs.filter(r=>r.status==='rejected');if(bad.length)all=null;if(bad.length===2)throw bad[0].reason;return[...rs.flatMap(r=>r.value||[]),...[...TVLIST.keys()].map(id=>entry(id,'',''))]});
-function rank(x,q){const n=x.n;if(x.kind!=='crypto'&&x.s.replace(/^K:/,'').toUpperCase().startsWith(q)&&!x.b.startsWith(q))return 4;return x.s===q?0:x.b===q?1:n===q?2:x.b.startsWith(q)?3:x.s.startsWith(q)?4:n.split(' ').some(w=>w.startsWith(q))||n.startsWith(q)?5:x.b.includes(q)?6:9}
+function entry(s,b,q){const a=asset(s);return a?{s,b:a.t,q,n:plain(a.name+' '+a.alias).trim(),name:a.name,kind:a.kind,src:a.src}:{s,b,q,n:plain(NAMES[b]||''),name:(NAMES[b]||'').split(' ')[0],kind:'crypto',src:'Binance'}}
+const symbols=()=>all??=get('/exchangeInfo?symbolStatus=TRADING&showPermissionSets=false').then(r=>[
+  ...r.symbols.filter(s=>okSym(s.symbol)&&modern(s.symbol)===s.symbol).map(s=>entry(s.symbol,s.baseAsset,s.quoteAsset)),...[...TVLIST.keys()].map(id=>entry(id,'',''))]).catch(e=>{all=null;throw e});
+function rank(x,q){const n=x.n,c=x.kind==='crypto';
+  return c&&x.s===q?0:x.b===q?1:n===q?2:x.b.startsWith(q)?3:c&&x.s.startsWith(q)?4:n.split(' ').some(w=>w.startsWith(q))||n.startsWith(q)?5:x.b.includes(q)?6:9}
 const cleanQ=()=>plain($('search').value).trim();
 const showResults=on=>{$('results').hidden=!on;$('search').setAttribute('aria-expanded',on)};
 function chips(){const d=document.createElement('div');d.className='chips';
@@ -340,19 +326,19 @@ async function search(){
   const my=++seek,raw=cleanQ();found=[];moved=false;
   let list;try{if(!all)note('Buscando…');list=await symbols()}catch(e){if(my===seek)note(explain(e));return}
   if(my!==seek)return;const q=raw.replace(/ /g,''),qi=x=>{const i=QUOTES.indexOf(x.q);return i<0?9:i};
-  for(const k of ['crypto','stock','etf'])counts[k]=new Set(list.filter(x=>x.kind===k&&(k!=='crypto'||x.q==='USDT')).map(x=>x.b)).size;
+  for(const k of ['crypto','stock','etf','fx'])counts[k]=new Set(list.filter(x=>x.kind===k&&(k!=='crypto'||x.q==='USDT')).map(x=>x.b)).size;
   list=list.filter(x=>cat==='all'||x.kind===cat);
   // Cualquier otro símbolo se puede abrir en el gráfico de TradingView.
-  const typed=$('search').value.trim().toUpperCase(),any=/^([A-Z0-9_]+:)?[A-Z0-9.!_&\/-]{1,30}$/.test(typed)&&(cat==='all'||cat==='tv')?tvId(typed):null;
-  const pop=x=>{const i=POPULAR.indexOf(x.b);return i<0?99:i},src=x=>x.kind==='tv'?3:x.src==='Binance'?0:quiet.has(x.s)?2:1;
-  found=raw?list.map(x=>({x,r:Math.min(rank(x,q),rank(x,raw))})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||(src(a.x)===2)-(src(b.x)===2)||pop(a.x)-pop(b.x)||src(a.x)-src(b.x)||qi(a.x)-qi(b.x)||a.x.b.length-b.x.b.length||a.x.s.localeCompare(b.x.s)).map(o=>o.x)
-    :cat==='tv'?list:list.filter(x=>cat==='all'?pop(x)<99&&(x.q==='USDT'||x.kind!=='crypto'):x.kind!=='crypto'||x.q==='USDT').sort((a,b)=>pop(a)-pop(b)||(src(a)>1)-(src(b)>1)||a.b.localeCompare(b.b)||src(a)-src(b));
+  const typed=$('search').value.trim().toUpperCase(),any=/^([A-Z0-9_]+:)?[A-Z0-9.!_&\/-]{1,30}$/.test(typed)&&cat!=='crypto'?tvId(typed):null;
+  const pop=x=>{const i=POPULAR.indexOf(x.b);return i<0?99:i};
+  found=raw?list.map(x=>({x,r:Math.min(rank(x,q),rank(x,raw))})).filter(o=>o.r<9).sort((a,b)=>a.r-b.r||pop(a.x)-pop(b.x)||qi(a.x)-qi(b.x)||a.x.b.length-b.x.b.length||a.x.s.localeCompare(b.x.s)).map(o=>o.x)
+    :cat==='fx'?list:list.filter(x=>cat==='all'?pop(x)<99&&(x.q==='USDT'||x.kind!=='crypto'):x.kind!=='crypto'||x.q==='USDT').sort((a,b)=>pop(a)-pop(b)||a.b.localeCompare(b.b));
   if(raw)found=found.slice(0,60);  // Sin texto se muestra la categoría entera.
   if(any&&!found.some(x=>x.s===any.id||x.b===raw))found.push(entry(any.id,'',''));
   if(!found.length){note('Sin resultados para «'+raw+'»'+(cat==='all'?'':' en '+CATS[cat])+'. Prueba con su símbolo, por ejemplo BME:SAN o NYSE:DIS.');return}
   $('results').replaceChildren(chips(),...found.map((x,i)=>{const d=document.createElement('div'),a=document.createElement('span'),b=document.createElement('small');
     d.setAttribute('role','option');d.id='r'+i;a.textContent=x.kind==='crypto'?x.b+' / '+x.q:x.b+(x.name?' · '+x.name:'');
-    b.textContent=(st.watch.includes(x.s)?'En tu lista · ':'')+(x.kind==='crypto'?x.name||'Cripto':(quiet.has(x.s)?'Poco activo':KINDS[x.kind])+(x.src?' · '+x.src:''));d.append(a,b);
+    b.textContent=(st.watch.includes(x.s)?'En tu lista · ':'')+(x.kind==='crypto'?x.name||'Cripto':KINDS[x.kind]+' · '+x.src);d.append(a,b);
     d.onpointerdown=e=>e.preventDefault();d.onclick=()=>choose(x.s);return d}));
   showResults(true);$('results').scrollTop=0;mark(0)}
 function mark(i){active_=i;[...$('results').querySelectorAll('[role=option]')].forEach((d,j)=>d.setAttribute('aria-selected',i===j));$('search').setAttribute('aria-activedescendant','r'+i);$('r'+i)?.scrollIntoView({block:'nearest'})}

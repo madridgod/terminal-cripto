@@ -155,12 +155,13 @@ const CUP='#16a51d',CDOWN='#b01918';
 /* ---------- Estado guardado ---------- */
 const KEY='mi-terminal-v1',okSym=s=>typeof s==='string'&&/^(K:[A-Za-z0-9.]{1,15}x|T:([A-Z0-9_]{1,20}:)?[A-Z0-9.!_&\/-]{1,30}|[A-Z0-9]{4,24})$/.test(s);
 // zoom: píxeles que ocupa cada vela.
-let st={symbol:'BTCUSDT',tf:'1h',zoom:3,studies:oldStudies(['ema20','ema50','rsi']),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','T:AMEX:SPY','T:NASDAQ:QQQ','T:NASDAQ:NVDA','T:NASDAQ:AAPL']};
+// look: versión del aspecto inicial ya aplicada.
+let st={look:2,symbol:'BTCUSDT',tf:'1h',zoom:3,studies:whiteEma(oldStudies([])),watch:['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','ADAUSDT','DOGEUSDT','T:AMEX:SPY','T:NASDAQ:QQQ','T:NASDAQ:NVDA','T:NASDAQ:AAPL']};
 function cleanState(s){const o={...st};if(!s||typeof s!=='object')return o;
   if(okSym(s.symbol))o.symbol=modern(s.symbol);if(Object.hasOwn(TFS,s.tf))o.tf=s.tf;if(Number.isFinite(s.zoom)&&s.zoom>=.5&&s.zoom<=200)o.zoom=s.zoom;
   o.studies=Array.isArray(s.studies)?s.studies.map(cleanStudy).filter(Boolean).slice(0,MAXIND):Array.isArray(s.inds)?oldStudies(s.inds):st.studies;
   if(Array.isArray(s.watch))o.watch=[...new Set(s.watch.filter(okSym).map(modern))];return o}
-try{st=cleanState(JSON.parse(localStorage.getItem(KEY)))}catch{}
+try{const s=JSON.parse(localStorage.getItem(KEY));st=cleanState(s);if(s&&!s.look)st.studies=whiteEma(st.studies)}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(st))}catch{}};
 
 /* ---------- Gráfico ---------- */

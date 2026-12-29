@@ -48,6 +48,12 @@ function cleanStudy(s){
   return study(s.type,{on:s.on!==false,p:d.p.map((x,i)=>param(x,s.p?.[i])??x[1]),c:d.c.map((x,i)=>/^#[0-9a-f]{6}$/i.test(s.c?.[i])?s.c[i]:x[1]),w:INDW.some(x=>x[0]===s.w)?s.w:1.5})}
 // Formato anterior: una lista con los activos de seis indicadores fijos.
 function oldStudies(on){return[['ema20','ema'],['ema50','ema',{p:[50],c:['#5aa9e6']}],['sma200','sma'],['bb','bb'],['rsi','rsi'],['macd','macd']].map(([id,type,o])=>study(type,{...o,on:on.includes(id)}))}
+// Una sola EMA 200 blanca, como en TradingView; EMA 20, EMA 50 y RSI quedan ocultos y el resto no cambia.
+function whiteEma(list){
+  const is=(s,t,n)=>s.type===t&&s.p[0]===n;
+  for(const s of list)if(is(s,'ema',20)||is(s,'ema',50)||s.type==='rsi')s.on=false;
+  const e=list.find(s=>is(s,'ema',200)),v={on:true,p:[200],c:['#ffffff']};if(e)Object.assign(e,v);else if(list.length<MAXIND)list.unshift(study('ema',v));
+  return list}
 
 /* Botones de la cabecera */
 function paintChips(){

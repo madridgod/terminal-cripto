@@ -6,8 +6,13 @@ let sock,count=1000;await p.route('https://data-api.binance.vision/**',r=>{const
  else if(u.pathname.endsWith('exchangeInfo'))j={symbols:[{filters:[{filterType:'PRICE_FILTER',tickSize:'0.01'}]}]};r.fulfill({headers:{'access-control-allow-origin':'*'},json:j})});
 await p.routeWebSocket(/data-stream/,w=>{sock=w});
 const ev=x=>p.evaluate(x),wait=n=>p.waitForTimeout(n||80),url='file://'+path.join(__dirname,'../mi-terminal.html'),shot=n=>p.screenshot({path:path.join(os.tmpdir(),n)});
-// Lo guardado por la versión anterior
-await p.goto(url);await ev(`localStorage.setItem(KEY,JSON.stringify({symbol:'BTCUSDT',tf:'1h',inds:['ema50','macd'],watch:['BTCUSDT']}))`);await p.reload();await wait(600);
+await p.goto(url);await wait(600);const on="active.map(a=>studyName(a.s)+a.s.c[0]).join()";
+ok('de inicio, solo la EMA 200 blanca',await ev(on)==='EMA 200#ffffff'&&await ev("chart.panes().length===1&&active[0].series[0].options().color==='#ffffff'"));
+await ev(`localStorage.setItem(KEY,JSON.stringify({symbol:'ETHUSDT',tf:'1d',zoom:7,watch:['ETHUSDT'],studies:[...oldStudies(['ema20','ema50','rsi','macd']),study('sma',{p:[33]})]}))`);await p.reload();await wait(600);
+ok('aplica el aspecto nuevo sin tocar lo demás',await ev(on)==='EMA 200#ffffff,MACD#5aa9e6,SMA 33#c58be0'&&await ev("st.studies.length===8&&st.symbol==='ETHUSDT'&&st.tf==='1d'&&st.zoom===7"));
+await p.click('#inds >> text="EMA 20"');await p.reload();await wait(600);ok('solo se aplica una vez',/EMA 20#/.test(await ev(on)));
+// Lo guardado por la primera versión
+await ev(`localStorage.setItem(KEY,JSON.stringify({look:2,symbol:'BTCUSDT',tf:'1h',inds:['ema50','macd'],watch:['BTCUSDT']}))`);await p.reload();await wait(600);
 ok('convierte los ajustes antiguos',await ev("st.studies.map(studyName).join()==='EMA 20,EMA 50,SMA 200,Bollinger,RSI,MACD'&&active.map(a=>studyName(a.s)).join()==='EMA 50,MACD'&&st.inds===undefined"));
 await p.click('#indOpen');const rows=p.locator('#indList fieldset');
 await p.click('#indAdd >> text="+ EMA"');await wait();ok('añade otra EMA con periodo y color libres',await ev("(()=>{const s=st.studies.at(-1);return s.type==='ema'&&s.p[0]===100&&!st.studies.slice(0,-1).some(x=>x.c.includes(s.c[0]))&&active.length===3})()"));

@@ -26,6 +26,7 @@ Los botones de al lado los muestran u ocultan.
 
 Prueba un cruce de medias, RSI, Bollinger o MACD con el símbolo y el periodo que estés viendo, y lo compara con comprar y mantener.
 La señal se decide al cierre de una vela y se ejecuta en la apertura de la siguiente, con comisión y deslizamiento. Solo compras, con todo el capital.
+El stop loss y el objetivo son opcionales. Si una vela toca los dos, cuenta el stop.
 Kraken solo ofrece unas 720 velas por símbolo.
 
 ## Dibujar

@@ -18,23 +18,31 @@ const STRATS={
     text:'Compra cuando el MACD cruza por encima de su señal y vende cuando cruza por debajo.',
     run:(v,p)=>{const m=macd(v,...p);return[i=>crossUp(m.line,m.signal,i),i=>crossUp(m.signal,m.line,i)]}}};
 const COSTS=[['Capital inicial',1000,1,1e9,.01],['Comisión %',.1,0,5,.001],['Deslizamiento %',.05,0,5,.001]];
+// Porcentajes sobre el precio de compra; 0 los desactiva.
+const RISK=[['Stop loss % (0 = sin)',0,0,99,.01],['Objetivo % (0 = sin)',0,0,10000,.01]];
 const RANGES={'90':'3 meses','365':'1 año','1095':'3 años','0':'Todo'},WARM=1000;
 
-function simulate(b,[buy,sell],start,[cap,feeP,slipP]){
+function simulate(b,[buy,sell],start,[cap,feeP,slipP],[stopP,goalP]=[0,0]){
   const fee=feeP/100,slip=slipP/100,n=b.length,eq=[],hold=[],trades=[];
-  let cash=cap,qty=0,open=null,paid=0,held=0,peak=cap,dd=0,hpeak=cap,hdd=0;
+  let cash=cap,qty=0,open=null,paid=0,held=0,peak=cap,dd=0,hpeak=cap,hdd=0,both=0;
   const hq=cap*(1-fee)/(b[start].open*(1+slip)),out=(q,price)=>q*price*(1-slip)*(1-fee);
-  const close=(price,time,live)=>{const v=out(qty,price);paid+=qty*price*(1-slip)*fee;trades.push({...open,exit:price*(1-slip),end:time,pct:(v/open.cost-1)*100,gain:v-open.cost,live});return v};
+  const close=(price,time,why,s=slip)=>{const v=qty*price*(1-s)*(1-fee);paid+=qty*price*(1-s)*fee;trades.push({...open,exit:price*(1-s),end:time,pct:(v/open.cost-1)*100,gain:v-open.cost,why,live:why==='Abierta'});return v};
+  // Dentro de una vela no se sabe qué pasó antes: si toca stop y objetivo, cuenta el stop. Un salto de apertura se paga a ese precio.
+  const risk=x=>{const stop=stopP?open.entry*(1-stopP/100):-Infinity,goal=goalP?open.entry*(1+goalP/100):Infinity;
+    if(x.open<=stop)return[x.open,'Stop'];if(x.open>=goal)return[x.open,'Objetivo',0];
+    if(x.low<=stop){if(x.high>=goal)both++;return[stop,'Stop']}
+    return x.high>=goal?[goal,'Objetivo',0]:null};
   for(let i=start;i<n;i++){const x=b[i];
     if(!qty&&buy(i-1)){const price=x.open*(1+slip);open={time:x.time,entry:price,cost:cash};paid+=cash*fee;qty=cash*(1-fee)/price;cash=0}
-    else if(qty&&sell(i-1)){cash=close(x.open,x.time,false);qty=0}
-    if(qty)held++;const last=i===n-1;
+    else if(qty&&sell(i-1)){cash=close(x.open,x.time,'Señal');qty=0}
+    if(qty){held++;const r=(stopP||goalP)&&risk(x);if(r){cash=close(r[0],x.time,r[1],r[2]);qty=0}}
+    const last=i===n-1;
     // Al final se valora como si se vendiera, para comparar en igualdad.
-    if(last&&qty){eq.push(close(x.close,x.time,true))}else eq.push(qty?qty*x.close:cash);
+    if(last&&qty){eq.push(close(x.close,x.time,'Abierta'))}else eq.push(qty?qty*x.close:cash);
     hold.push(last?out(hq,x.close):hq*x.close);
     const e=eq.at(-1),h=hold.at(-1);peak=Math.max(peak,e);dd=Math.max(dd,1-e/peak);hpeak=Math.max(hpeak,h);hdd=Math.max(hdd,1-h/hpeak)}
   const wins=trades.filter(t=>t.gain>0),sum=l=>l.reduce((s,t)=>s+t.gain,0),lost=-sum(trades.filter(t=>t.gain<=0)),mid=eq[Math.floor(eq.length/2)];
-  return{eq,hold,trades,paid,start,final:eq.at(-1),ret:(eq.at(-1)/cap-1)*100,holdRet:(hold.at(-1)/cap-1)*100,dd:dd*100,holdDd:hdd*100,
+  return{eq,hold,trades,both,paid,start,final:eq.at(-1),ret:(eq.at(-1)/cap-1)*100,holdRet:(hold.at(-1)/cap-1)*100,dd:dd*100,holdDd:hdd*100,
     win:trades.length?wins.length/trades.length*100:null,pf:trades.length?(lost?sum(wins)/lost:Infinity):null,time:held/eq.length*100,half:[(mid/cap-1)*100,(eq.at(-1)/mid-1)*100]}}
 
 /* Historial completo del periodo, sin la vela que aún no ha cerrado */
@@ -56,7 +64,7 @@ async function btBars(days,progress){
 /* Ajustes guardados */
 const BKEY='mi-terminal-backtest-v1',okNum=([,,min,max,step],v)=>typeof v==='number'&&v>=min&&v<=max&&(step!==1||Number.isInteger(v));
 const fill=(defs,v)=>defs.map((x,i)=>okNum(x,v?.[i])?v[i]:x[1]);
-function cleanBt(o){const r={strat:Object.hasOwn(STRATS,o?.strat)?o.strat:'ma',kind:o?.kind==='sma'?'sma':'ema',days:Object.hasOwn(RANGES,o?.days)?String(o.days):'365',costs:fill(COSTS,o?.costs),p:{}};
+function cleanBt(o){const r={strat:Object.hasOwn(STRATS,o?.strat)?o.strat:'ma',kind:o?.kind==='sma'?'sma':'ema',days:Object.hasOwn(RANGES,o?.days)?String(o.days):'365',costs:fill(COSTS,o?.costs),risk:fill(RISK,o?.risk),p:{}};
   for(const k in STRATS)r.p[k]=fill(STRATS[k].p,o?.p?.[k]);return r}
 let bt=cleanBt(null);try{bt=cleanBt(JSON.parse(localStorage.getItem(BKEY)))}catch{}
 const btSave=()=>{try{localStorage.setItem(BKEY,JSON.stringify(bt))}catch{}};
@@ -68,7 +76,7 @@ function paintSignals(){
   if(signals&&signals.key!==btKey())signals=null;$('btClear').hidden=!signals;
   if(!signals||!bars.length){marks.setMarkers([]);return}
   const m=[];for(const t of signals.trades){m.push({time:t.time,position:'belowBar',shape:'arrowUp',color:'#e4e8ec',size:1.5,text:'Compra'});
-    if(!t.live)m.push({time:t.end,position:'aboveBar',shape:'arrowDown',color:t.gain>0?'#5fe0b0':'#ff8a80',size:1.5,text:pct(t.pct)})}
+    if(!t.live)m.push({time:t.end,position:'aboveBar',shape:'arrowDown',color:t.gain>0?'#5fe0b0':'#ff8a80',size:1.5,text:(t.why==='Señal'?'':t.why+' ')+pct(t.pct)})}
   marks.setMarkers(m.filter(x=>x.time>=bars[0].time))}
 $('btClear').onclick=()=>{signals=null;paintSignals()};
 
@@ -83,7 +91,7 @@ const numbers=(defs,values)=>defs.map((x,i)=>{const n=el('input',{type:'number',
 function btStale(){btSave();btRun++;$('btGo').disabled=isT(st.symbol);$('btOut').classList.add('old');if(!$('btOut').hidden)btSay('Has cambiado los ajustes. Pulsa Probar para actualizar el resultado.');else btSay('')}
 function btForm(){const s=STRATS[bt.strat];
   $('btOpts').replaceChildren(pickList('Estrategia',Object.fromEntries(Object.entries(STRATS).map(([k,x])=>[k,x.name])),bt.strat,v=>{bt.strat=v;btForm()}),
-    ...(s.kind?[pickList('Tipo',{ema:'EMA',sma:'SMA'},bt.kind,v=>{bt.kind=v})]:[]),...numbers(s.p,bt.p[bt.strat]),pickList('Periodo de prueba',RANGES,bt.days,v=>{bt.days=v}),...numbers(COSTS,bt.costs));
+    ...(s.kind?[pickList('Tipo',{ema:'EMA',sma:'SMA'},bt.kind,v=>{bt.kind=v})]:[]),...numbers(s.p,bt.p[bt.strat]),...numbers(RISK,bt.risk),pickList('Periodo de prueba',RANGES,bt.days,v=>{bt.days=v}),...numbers(COSTS,bt.costs));
   $('btText').textContent=s.text}
 $('btOpen').onclick=()=>{setTool(null);$('btTitle').textContent='Backtest · '+label(st.symbol)+' · '+TFS[st.tf];btForm();
   if(btLast?.key!==btKey()){$('btOut').hidden=true;btSay('')}
@@ -97,7 +105,8 @@ $('btGo').onclick=async()=>{
     const b=await btBars(+bt.days,f=>{if(my===btRun)btSay('Descargando historial… '+Math.round(f*100)+' %')});if(my!==btRun)return;
     const from=+bt.days?Date.now()/1000-bt.days*86400:0;let start=b.findIndex(x=>x.time>=from);if(start<0)start=b.length;start=Math.max(start,s.need(p)+1);
     if(b.length-start<30)throw new ApiError('No hay historial suficiente para probar esta estrategia con este símbolo.');
-    const r=simulate(b,s.run(b.map(x=>x.close),p,bt.kind),start,bt.costs);btLast={key:btKey(),...r};btShow(b,r)
+    const sig=s.run(b.map(x=>x.close),p,bt.kind),r=simulate(b,sig,start,bt.costs,bt.risk);
+    if(bt.risk.some(x=>x))r.plain=simulate(b,sig,start,bt.costs).ret;btLast={key:btKey(),...r};btShow(b,r)
   }catch(e){if(my===btRun){$('btOut').hidden=true;btSay(explain(e),true)}}
   finally{if(my===btRun)$('btGo').disabled=false}};
 const day=(t,o={dateStyle:'medium'})=>fmtDate(t,o);
@@ -110,6 +119,8 @@ function btShow(b,r){
     card('Peor caída','−'+num(r.dd,2)+' %','Manteniendo: −'+num(r.holdDd,2)+' %'),card('Operaciones',String(n),r.win===null?'':num(r.win,0)+' % ganadoras'),
     card('Ganancias / pérdidas',r.pf===null?'–':r.pf===Infinity?'Sin pérdidas':num(r.pf,2),'Más de 1 es ganar'),card('Comisiones',money(r.paid),'Invertido el '+num(r.time,0)+' % del tiempo'));
   const d=r.ret-r.holdRet,notes=[n?r.ret<0&&d>=0?`La estrategia también pierde, pero ${num(d,2)} puntos menos que comprar y mantener.`:`La estrategia ${d>=0?'gana a':'queda por detrás de'} comprar y mantener por ${num(Math.abs(d),2)} puntos.`:'La estrategia no ha dado ninguna compra en este periodo.'];
+  if(n&&r.plain!==undefined){const c=w=>r.trades.filter(t=>t.why===w).length;notes.push(`Sin stop ni objetivo habría sido ${pct(r.plain)}. Salidas: ${c('Stop')} por stop, ${c('Objetivo')} por objetivo y ${c('Señal')} por señal.`);
+    if(r.both)notes.push(`En ${plural(r.both,'vela','velas')} se tocaron el stop y el objetivo, y se ha contado el stop.`)}
   if(n)notes.push(`Primera mitad: ${pct(r.half[0])}. Segunda mitad: ${pct(r.half[1])}.`);
   if(n&&n<30)notes.push(`Con solo ${plural(n,'operación','operaciones')}, el resultado puede deberse al azar.`);
   $('btNotes').textContent=notes.join(' ');$('btOut').hidden=false;$('btOut').classList.remove('old');
@@ -119,6 +130,6 @@ function btShow(b,r){
   const step=Math.ceil(r.eq.length/1000),cap=bt.costs[0];
   [r.hold,r.eq].forEach((v,j)=>btLines[j].setData(v.map((x,i)=>({time:b[r.start+i].time,value:(x/cap-1)*100})).filter((_,i)=>i%step===0||i===v.length-1)));btChart.timeScale().fitContent();
   const opt=st.tf==='1h'?{dateStyle:'short',timeStyle:'short'}:{dateStyle:'medium'},shown=r.trades.slice(-300).reverse();
-  $('btRows').replaceChildren(...shown.map(t=>el('tr',{},...[day(t.time,opt),num(t.entry),t.live?'Abierta':day(t.end,opt),num(t.exit)].map(x=>el('td',{textContent:x})),el('td',{textContent:pct(t.pct),className:t.gain>0?'up':'down'}))));
+  $('btRows').replaceChildren(...shown.map(t=>el('tr',{},...[day(t.time,opt),num(t.entry),t.live?'–':day(t.end,opt),num(t.exit),t.why].map(x=>el('td',{textContent:x})),el('td',{textContent:pct(t.pct),className:t.gain>0?'up':'down'}))));
   $('btTrades').hidden=!n;$('btCount').textContent=n>300?'Últimas 300 operaciones':'Ver '+plural(n,'operación','operaciones');$('btSee').hidden=!n}
 $('btSee').onclick=()=>{if(!btLast||$('btOut').classList.contains('old'))return;signals={key:btLast.key,trades:btLast.trades};btd.close();paintSignals()};

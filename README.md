@@ -29,6 +29,11 @@ La señal se decide al cierre de una vela y se ejecuta en la apertura de la sigu
 El stop loss y el objetivo son opcionales. Si una vela toca los dos, cuenta el stop.
 Solo funciona con cripto.
 
+## Teclado
+
+`Espacio` abre el siguiente símbolo de tu lista y `Mayús+Espacio` el anterior.
+Si has pulsado dentro del gráfico de TradingView, saca antes el ratón de él.
+
 ## Dibujar
 
 Elige una herramienta y haz dos clics, o arrastra. Pulsa un dibujo para moverlo o cambiar sus extremos.

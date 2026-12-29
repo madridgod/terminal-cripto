@@ -57,4 +57,13 @@ await ev("localStorage.setItem(KEY,JSON.stringify({symbol:'K:GLDx',tf:'1h',watch
 ok('convierte lo guardado sin duplicar ni tocar la cripto',await ev("st.symbol==='T:AMEX:GLD'&&st.watch.join()==='BTCUSDT,T:NASDAQ:NVDA,T:NYSE:BRK.B,T:NASDAQ:QQQ,T:OTC:BYDDY,T:FX:EURUSD,BNBUSDT,ARBUSDT,SHIBUSDT,T:BME:SAN'"));
 ok('todo el catálogo es válido',await ev("[...TVLIST].every(([id,a])=>okSym(id)&&a.name&&!TVBLOCK.has(tvParts(id).ex))&&[...TOKENS.values()].every(okSym)"));
 await p.locator('#list li[data-s="BTCUSDT"] .pick').click();await p.waitForTimeout(500);ok('la cripto sigue en directo',await ev('bars.length>=1000')&&(await p.textContent('#status'))==='En vivo');ok('no contacta con Kraken',ajenos===0);
+// Teclado
+await ev("st.watch=['BTCUSDT','ETHUSDT','T:BME:SAN'];st.symbol='BTCUSDT';load()");await p.waitForTimeout(300);
+const key=async k=>{await p.keyboard.press(k);await p.waitForTimeout(250);return ev('st.symbol')};
+await p.locator('#list .pick').first().click();ok('espacio: siguiente',await key('Space')==='ETHUSDT'&&await ev("document.querySelector('#list .on').dataset.s==='ETHUSDT'"));
+ok('espacio: llega a TradingView y da la vuelta',await key('Space')==='T:BME:SAN'&&await key('Space')==='BTCUSDT');ok('mayús+espacio: anterior',await key('Shift+Space')==='T:BME:SAN'&&await key('Shift+Space')==='ETHUSDT');
+await p.click('#tfs >> text="1D"');ok('tras pulsar un botón también',await key('Space')==='T:BME:SAN'&&await ev("st.tf==='1d'"));
+await p.click('#search');ok('escribir un espacio en el buscador no cambia',await key('Space')==='T:BME:SAN');await p.fill('#search','');await p.keyboard.press('Escape');
+await p.click('#impOpen');ok('ni con una ventana abierta',await key('Space')==='T:BME:SAN');await p.keyboard.press('Escape');
+await p.locator('#list .pick').first().focus();await p.keyboard.press('Tab');await p.keyboard.press('Tab');ok('con Tab, espacio pulsa el botón',await key('Space')==='ETHUSDT');
 console.log('errores:',errs);if(errs.length)process.exitCode=1;await b.close()})()
